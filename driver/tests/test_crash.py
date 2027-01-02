@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from driver.crash import (
     CRASHPAD_INFO_STREAM,
+    HISTORY_STREAM,
     NOTE_SLOT_SIZE,
     NOTE_SLOTS_AT,
     SUMMARY_STREAM,
@@ -39,9 +40,9 @@ def note_table(reason: str, refused: int, notes: list[tuple[int, int, str]]) -> 
     return bytes(table)
 
 
-def minidump(summary: str, simple: list[tuple[str, str]], objects: dict[str, bytes]) -> bytes:
-    """A minidump of the two streams `describe_dump` reads, laid out as `minidump_extensions.h` has
-    them: the summary, and Crashpad's info with one module's annotations."""
+def minidump(summary: str, simple: list[tuple[str, str]], objects: dict[str, bytes], history: str = "") -> bytes:
+    """A minidump of the streams `describe_dump` reads, laid out as `minidump_extensions.h` has them: the summary,
+    Crashpad's info with one module's annotations, and the vitals' history where there is one."""
     data = bytearray(32)
 
     def words(*values: int) -> bytes:
@@ -65,8 +66,11 @@ def minidump(summary: str, simple: list[tuple[str, str]], objects: dict[str, byt
     modules = put(words(1, 0, 20, module))
     info = put(words(1) + bytes(32) + words(0, 0, 16, modules, 0) + bytes(8))
     text_at = put(summary.encode())
-    directory = put(words(SUMMARY_STREAM, len(summary.encode()), text_at, CRASHPAD_INFO_STREAM, 60, info))
-    data[0:16] = b"MDMP" + words(0xA793, 2, directory)
+    streams = [SUMMARY_STREAM, len(summary.encode()), text_at, CRASHPAD_INFO_STREAM, 60, info]
+    if history:
+        streams += [HISTORY_STREAM, len(history.encode()), put(history.encode())]
+    directory = put(words(*streams))
+    data[0:16] = b"MDMP" + words(0xA793, len(streams) // 3, directory)
     return bytes(data)
 
 
@@ -174,7 +178,7 @@ class CrashTest(unittest.TestCase):
     def test_a_dump_alone_says_what_the_log_said(self):
         table = note_table("std::terminate", 3, [(77, 2, "drawing frame 9"), (78, 5, "walking"), (0, 0, "")])
         data = minidump("Crash: SIGABRT in thread 77\nCrash: dump 1.dmp", [("version", "0.53")],
-                        {"openmw-notes": table, "other": b"x"})
+                        {"openmw-notes": table, "other": b"x"}, "seconds before the end\theld\n0.0\t5\n")
         self.assertEqual(describe_dump(data), [
             "summary:",
             "  Crash: SIGABRT in thread 77",
@@ -186,11 +190,14 @@ class CrashTest(unittest.TestCase):
             "  note of thread 77: drawing frame 9",
             "  note of thread 78: walking (half written)",
             "  3 threads found the note table full",
+            "vitals:",
+            "  seconds before the end\theld",
+            "  0.0\t5",
         ])
 
         # A dump the monitor could not summarise, nor annotate, says so line by line.
         self.assertEqual(describe_dump(minidump("", [], {})), [
-            "summary:", "  (none)", "annotations:", "  (none)", "notes:", "  (none)",
+            "summary:", "  (none)", "annotations:", "  (none)", "notes:", "  (none)", "vitals:", "  (none)",
         ])
         # A string that says it runs past the dump is refused, not read as a shorter one.
         cut = bytearray(minidump("", [("key", "value")], {}))
@@ -199,5 +206,5 @@ class CrashTest(unittest.TestCase):
         with self.assertRaisesRegex(Refusal, "cut short"):
             describe_dump(bytes(cut))
         # A table of another layout is named, not read.
-        self.assertEqual(describe_dump(minidump("", [], {"openmw-notes": b"short"}))[-1],
+        self.assertEqual(describe_dump(minidump("", [], {"openmw-notes": b"short"}))[-3],
                          "  a note table of 5 bytes, which this driver does not read")

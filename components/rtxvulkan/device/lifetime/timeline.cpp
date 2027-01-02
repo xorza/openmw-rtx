@@ -4,6 +4,7 @@
 #include <cassert>
 #include <string_view>
 
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
 
 namespace RtxVulkan {
@@ -51,6 +52,7 @@ void Timeline::waitFor(const std::uint64_t value, const char* const what) const 
         .pSemaphores = &handle,
         .pValues = &value,
     };
+    const Common::WaitScope waited("the card");
     checkVkWait(mDevice, vkWaitSemaphores(mDevice.getHandle(), &wait, sPatience), what, sPatience);
     mFinished = std::max(mFinished, value);
 }

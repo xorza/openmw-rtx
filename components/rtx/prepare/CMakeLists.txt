@@ -11,6 +11,7 @@ openmw_add_library(
         openmw-threads
         openmw-contentstore
     PRIVATE_DEPENDS
+        openmw-common-vitals
         openmw-common-hash
         openmw-common-language
         openmw-rtx-mirror-reading

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -5,6 +6,8 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <optional>
+#include <semaphore>
 #include <set>
 #include <stdexcept>
 #include <stop_token>
@@ -14,9 +17,12 @@
 
 #include <gtest/gtest.h>
 
+#include <components/common/vitals/label.hpp>
 #include <components/platform/thread.hpp>
 #include <components/testing/bound.hpp>
 #include <components/testing/death.hpp>
+#include <components/threads/rolefigures.hpp>
+#include <components/threads/thread.hpp>
 #include <components/threads/threadsystem.hpp>
 
 namespace Threads {
@@ -340,6 +346,42 @@ TEST(ThreadSystemTest, aThrowFromAHandsEquipmentComesBack) {
 
     EXPECT_THROW(run(), std::runtime_error);
     EXPECT_EQ(ran.load(), count);
+}
+
+/// What `threads` holds of the kind `name`, or nothing where it had none.
+std::optional<RoleFigures> roleOf(const ThreadSystem& threads, const Common::Label name) {
+    std::vector<RoleFigures> roles;
+    threads.read(roles);
+    const auto role = std::ranges::find(roles, name, &RoleFigures::mRole);
+    return role == roles.end() ? std::nullopt : std::optional(*role);
+}
+
+/// **Threads of one name are one kind**, a batch's hands among them, and the thread that made the system is its own:
+/// how many there were, how many there are, and how long those that ended ran.
+TEST(ThreadSystemTest, threadsOfOneNameAreCountedTogether) {
+    ThreadSystem threads(4);
+    ASSERT_TRUE(roleOf(threads, "main").has_value());
+    EXPECT_EQ(roleOf(threads, "main")->mAlive, 0u) << "it started none of them";
+    EXPECT_FALSE(roleOf(threads, "hand").has_value());
+
+    std::binary_semaphore stands(0);
+    std::binary_semaphore ends(0);
+    Thread waiting = threads.start("hand", Priority::Normal, [&] {
+        stands.release();
+        ends.acquire();
+    });
+    stands.acquire();
+    EXPECT_EQ(roleOf(threads, "hand")->mAlive, 1u);
+    EXPECT_EQ(roleOf(threads, "hand")->mRan, std::chrono::nanoseconds::zero());
+    ends.release();
+    waiting = Thread();
+
+    threads.runInParallel(
+        "hand", 3, Hands::Every, Priority::Normal, std::stop_token(), [] { return 0; }, [](std::size_t) {}
+    );
+    EXPECT_EQ(roleOf(threads, "hand")->mAlive, 0u);
+    EXPECT_EQ(roleOf(threads, "hand")->mStarted, 3u) << "one, and two beside the caller";
+    EXPECT_GT(roleOf(threads, "hand")->mRan, std::chrono::nanoseconds::zero());
 }
 } // namespace
 } // namespace Threads

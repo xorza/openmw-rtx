@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-#include "findingkind.hpp"
+#include "flags.hpp"
 
 namespace Disk {
 class FileSystem;
@@ -15,11 +15,11 @@ class FileSystem;
 namespace RtxTool {
 class BlockFile;
 
-/// One finding a content is known to meet: its kind and its detail as the report spells them, under a section
+/// One finding a content is known to meet: its flag and its detail as the report spells them, under a section
 /// whose name says why it is known.
 struct Expectation {
     std::string mName;
-    FindingKind mKind = FindingKind::Count;
+    const Vitals::Flag* mFlag;
     std::string mDetail;
 };
 
@@ -31,17 +31,17 @@ class Expectations {
 public:
     Expectations() = default;
 
-    /// The sections of `file`, each `[why it is known]` with `kind`, a finding's name as `--fail-on` spells it,
-    /// and `detail`, the finding's detail as the report spells it: `refused` and `a texture "textures/a.dds"`.
-    /// Refuses a section without both, a field past them, a kind no finding has, and a kind and detail an
+    /// The sections of `file`, each `[why it is known]` with `kind`, the name of one of `flags` as `--fail-on` spells
+    /// it, and `detail`, the finding's detail as the report spells it: `refused` and `a texture "textures/a.dds"`.
+    /// Refuses a section without both, a field past them, a kind no flag has, and a kind and detail an
     /// earlier section named.
-    explicit Expectations(const BlockFile& file);
+    Expectations(const BlockFile& file, FlagList flags);
 
     /// The same, from the file at `path`, which is refused where it cannot be read.
-    static Expectations load(Disk::FileSystem& disk, const std::filesystem::path& path);
+    static Expectations load(Disk::FileSystem& disk, const std::filesystem::path& path, FlagList flags);
 
-    /// Whether a finding of `kind` and `detail` is one of these.
-    bool expects(FindingKind kind, std::string_view detail) const;
+    /// Whether a finding of `flag` and `detail` is one of these.
+    bool expects(const Vitals::Flag& flag, std::string_view detail) const;
 
     std::span<const Expectation> getEntries() const { return mEntries; }
 

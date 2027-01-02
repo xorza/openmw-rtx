@@ -1,8 +1,11 @@
+#include <array>
 #include <chrono>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <ios>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -38,9 +41,15 @@
 #include <components/testing/util.hpp>
 #include <components/threads/threadsystem.hpp>
 #include <components/upscaling/upscaling.hpp>
+#include <components/vitals/board.hpp>
 
 namespace RtxTool {
 namespace {
+constexpr Vitals::Flag sSlow{ .mName = "slow", .mWeight = Vitals::Weight::Cost };
+constexpr Vitals::Flag sGrown{ .mName = "grown", .mWeight = Vitals::Weight::Cost };
+constexpr Vitals::Flag sRefused{ .mName = "refused", .mWeight = Vitals::Weight::Fault };
+constexpr std::array sFlags{ &sSlow, &sGrown, &sRefused };
+
 namespace bpo = boost::program_options;
 
 /// A command as `dispatch` hands one over, for `arguments` under `verb`: the line read against the harness's
@@ -75,6 +84,8 @@ protected:
         return plan(
             Command{ .mThreads = mThreads,
                 .mDisk = mDisk,
+                .mGameDisk = mDisk,
+                .mBoard = mBoard,
                 .mLine = mLine,
                 .mConfig = mConfig,
                 .mOwnDirectory = mOwnDirectory,
@@ -114,8 +125,9 @@ protected:
         return names;
     }
 
-    const ToolOptions mOptions = makeOptions(Rtx::ValidationLevel::Off);
+    const ToolOptions mOptions = makeOptions(Rtx::ValidationLevel::Off, sFlags);
     Threads::ThreadSystem mThreads{ 9 };
+    Vitals::Board mBoard{ std::span<std::byte>() };
     Disk::FileSystem mDisk;
     Files::ConfigurationManager mConfig{ mDisk };
     const std::filesystem::path mOwnDirectory = TestingOpenMW::currentTestDirPath() / "own";
@@ -154,8 +166,8 @@ TEST_F(RtxPlanTest, checkHoldsTheQueueAndAsksWhatEachPlaceCanAnswer) {
         stop.mActions.mChecks,
         (std::vector<Check>{ Check::WalkTwice, Check::SurfacesDescribed, Check::LightsPlaced, Check::GroundReaches,
             Check::GroundStands, Check::LightsNotDoubled, Check::StaticsNotDoubled, Check::GatesAgree,
-            Check::TexturesReadable, Check::RoomsHeld, Check::CameraStands, Check::SkyNamed, Check::FramesOverlap,
-            Check::QueueHeld, Check::Finite })
+            Check::TexturesReadable, Check::DiskAnswers, Check::RoomsHeld, Check::CameraStands, Check::SkyNamed,
+            Check::FramesOverlap, Check::QueueHeld, Check::Finite })
     ) << "a still place under a hold, with no route to cross";
 
     const HostedRun unheld = planOf(
@@ -435,7 +447,7 @@ TEST_F(RtxPlanTest, aTourPlansWhereTheWorldStandsAndGoesOnPastAFailedLeg) {
             stop.mActions.mChecks,
             (std::vector<Check>{ Check::WalkTwice, Check::SurfacesDescribed, Check::LightsPlaced, Check::GroundReaches,
                 Check::GroundStands, Check::LightsNotDoubled, Check::StaticsNotDoubled, Check::GatesAgree,
-                Check::TexturesReadable, Check::RoomsHeld, Check::Finite })
+                Check::TexturesReadable, Check::DiskAnswers, Check::RoomsHeld, Check::Finite })
         ) << stop.mPlace.mName
           << ": every claim a track can answer";
     }
@@ -449,10 +461,8 @@ TEST_F(RtxPlanTest, aTourPlansWhereTheWorldStandsAndGoesOnPastAFailedLeg) {
 /// **A tour fails on the costs its line names, and is held to its step where the line asks**: its frames are
 /// then limited to its rate. A cost, a pace or a leg the line cannot mean is refused.
 TEST_F(RtxPlanTest, aTourIsWatchedAsItsLineAsks) {
-    const HostedRun failing = planTourOf({ "--fail-on=hitch,growth" });
-    EXPECT_EQ(
-        failing.mRequest.mWatching->mFailOn, (std::vector<FindingKind>{ FindingKind::Hitch, FindingKind::Growth })
-    );
+    const HostedRun failing = planTourOf({ "--fail-on=slow,grown" });
+    EXPECT_EQ(failing.mRequest.mWatching->mFailOn, (std::vector<const Vitals::Flag*>{ &sSlow, &sGrown }));
     EXPECT_EQ(
         Rtx::Testing::refusalOf([&] { planTourOf({ "--fail-on=stall" }); }),
         "--fail-on names no kind of finding called \"stall\""

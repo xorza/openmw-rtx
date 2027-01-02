@@ -9,6 +9,7 @@
 #include <string_view>
 #include <type_traits>
 
+#include <components/common/text/cut.hpp>
 #include <components/platform/process.hpp>
 
 namespace Crash {
@@ -88,28 +89,12 @@ NoteSlot* claimSlot(std::uint64_t thread) {
     return nullptr;
 }
 
-/// How much of `text` is whole UTF-8 characters: all of it, but for a last character its end
-/// cut short, as a cut to a note's room or `std::format_to_n`'s leaves one.
-std::size_t wholeCharacters(std::string_view text) {
-    for (std::size_t back = 1; back <= std::min<std::size_t>(4, text.size()); ++back) {
-        const auto byte = static_cast<std::uint8_t>(text[text.size() - back]);
-        if ((byte & 0xC0) == 0x80) {
-            continue;
-        }
-        const std::size_t needs = byte >= 0xF0 ? 4 : byte >= 0xE0 ? 3 : byte >= 0xC0 ? 2 : 1;
-        return needs > back ? text.size() - back : text.size();
-    }
-    return text.size();
-}
-
 std::size_t append(char (&into)[sNoteCapacity], std::size_t at, std::string_view text) {
     // **Cut before a character and not inside one**: the summary that quotes a note goes
     // into the log and into an address, where half a UTF-8 character reads as none.
-    const std::size_t length = wholeCharacters(text.substr(0, std::min(text.size(), sNoteCapacity - 1 - at)));
-    // The view is handed on with its size beside it.
-    // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
-    std::copy_n(text.data(), length, into + at);
-    return at + length;
+    const std::string_view kept = Common::cutText(text, sNoteCapacity - 1 - at);
+    std::ranges::copy(kept, into + at);
+    return at + kept.size();
 }
 
 /// The calling thread's hold on its slot, which it may not have claimed yet.

@@ -3,11 +3,14 @@ openmw_add_library(
     openmw-threads
     DEPENDS
         openmw-common-locking
+        openmw-common-vitals
         openmw-platform
     PRIVATE_DEPENDS
+        openmw-common-time
         openmw-debug
     SOURCES
         threadsystem.cpp
+        use.cpp
     HEADERS
         crew.hpp
         guarded.hpp
@@ -15,6 +18,8 @@ openmw_add_library(
         jobprogress.hpp
         monitor.hpp
         ownedby.hpp
+        rolefigures.hpp
         thread.hpp
         threadsystem.hpp
+        use.hpp
 )

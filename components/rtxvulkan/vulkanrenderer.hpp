@@ -313,6 +313,9 @@ private:
     /// frame of all — and the camera the last frame was traced with.
     Rtx::FrameDescriber mDescriber;
 
+    /// What the frame before lost, as a loss that goes on is logged once.
+    Rtx::FramePast mPastBefore;
+
     /// Everything between a finished trace and a target, for the frame and for every picture
     /// inside the interface.
     DisplayChain mDisplay;

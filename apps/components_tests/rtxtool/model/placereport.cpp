@@ -317,8 +317,7 @@ TEST(RtxPlaceReportTest, theRingLineSaysWhatStandsOfWhatIsHeldByDistance) {
 TEST(RtxPlaceReportTest, theGameLineSaysTheCellStores) {
     EXPECT_EQ(describeGameHeld(GameHeld{}), "");
     EXPECT_EQ(
-        describeGameHeld(GameHeld{ .mLoadedCells = 412, .mPreloadedCells = 9 }),
-        "  game  cell stores 412 loaded, 9 preloaded\n"
+        describeGameHeld(GameHeld{ .mLoadedCells = 412, .mMetCells = 421 }), "  game  cells 412 loaded of 421 met\n"
     );
 }
 

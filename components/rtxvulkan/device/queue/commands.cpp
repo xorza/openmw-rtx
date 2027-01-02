@@ -11,6 +11,7 @@
 #include <thread>
 #include <utility>
 
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/rtxvulkan/device/bringup/logicaldevice.hpp>
@@ -33,6 +34,7 @@ template <class Poll, class Where>
 void watchToItsEnd(const std::string& what, Poll poll, Where where) {
     using Clock = std::chrono::steady_clock;
     const Clock::time_point start = Clock::now();
+    const Common::WaitScope waited("the card");
     std::chrono::milliseconds reportAt(250);
     while (true) {
         const VkResult status = poll();

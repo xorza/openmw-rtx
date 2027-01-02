@@ -1,9 +1,11 @@
 #pragma once
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -60,6 +62,10 @@ std::string_view keepImageMounted();
 /// or a report folder its monitor cannot write a report into. Once in a process, as early as it
 /// can be: a crash before the log is set up is a crash all the same.
 Result<Installed, std::string_view> install(const Settings& settings);
+
+/// The room for the game's vitals board in the memory shared with the monitor, which reads it once the game is gone:
+/// for one board. Empty where no catcher is installed.
+std::span<std::byte> boardRoom();
 
 /// Where the monitor appends each summary: the game's own log, known once the configuration has
 /// been read, which is after `install`. Before this, a summary is in its dump alone. Nothing

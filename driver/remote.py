@@ -15,7 +15,7 @@ from driver.remotewindows import WindowsHost
 from driver.system import WINDOWS, Refusal, require
 
 # The harness's switches that name what a run writes, and what it reads.
-OUTPUTS = ("json", "frame-times", "out", "pipeline-code")
+OUTPUTS = ("json", "frame-times", "out", "pipeline-code", "trace")
 INPUTS = ("against", "keys", "shaders")
 
 # A switch that names what the other machine cannot reach: perf's fifo.

@@ -34,6 +34,18 @@ Result<std::uint64_t, std::error_code> size(Handle handle) noexcept;
 /// the caller beside the read to go on from, a cache as a miss.
 Result<std::size_t, std::error_code> readAt(Handle handle, std::uint64_t offset, void* data, std::size_t size) noexcept;
 
+/// What of a read the system had in memory already: Linux says it (`RWF_NOWAIT`, `preadv2(2)`), of most file systems.
+struct CachedRead {
+    std::size_t mBytes = 0;
+
+    /// Whether the system says it of this file at all.
+    bool mIsTold = false;
+};
+
+/// Reads from `offset` what stands in memory, of `size` bytes, and waits for none. An error is no answer here: the read
+/// that follows meets it.
+CachedRead readCachedAt(Handle handle, std::uint64_t offset, void* data, std::size_t size) noexcept;
+
 /// The standard error written byte for byte, as a binary log needs: Windows' text mode would turn each `\n` into
 /// `\r\n`; Linux writes bytes as they are already.
 void makeStandardErrorBinary();

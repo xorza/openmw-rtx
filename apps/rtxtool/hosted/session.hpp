@@ -12,10 +12,13 @@
 
 #include <apps/openmw/engine.hpp>
 #include <apps/openmw/mwrender/rtx/rtxrun.hpp>
+#include <apps/openmw/mwrender/rtx/run/framejudge.hpp>
 #include <apps/openmw/mwrender/rtx/run/framereport.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
+#include <apps/rtxtool/model/frametraces.hpp>
 #include <apps/rtxtool/model/runphase.hpp>
 #include <apps/rtxtool/model/runrecord.hpp>
+#include <apps/rtxtool/model/tourwatch.hpp>
 #include <apps/rtxtool/window/clockkeys.hpp>
 #include <apps/rtxtool/window/homekey.hpp>
 #include <apps/rtxtool/window/navigationkeys.hpp>
@@ -24,6 +27,7 @@
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/world/frameworld.hpp>
 #include <components/upscaling/upscaling.hpp>
+#include <components/vitals/incident.hpp>
 
 #include "cameradriver.hpp"
 #include "gameclock.hpp"
@@ -38,6 +42,10 @@
 
 namespace Disk {
 class FileSystem;
+}
+
+namespace Vitals {
+class Board;
 }
 
 namespace Threads {
@@ -62,15 +70,20 @@ namespace RtxTool {
 /// somebody closes both end, and only the first ever reaches `finish`.
 class Session final : public MWRender::RtxRun, public OMW::EngineHost {
 public:
-    Session(Threads::ThreadSystem& threads, Disk::FileSystem& disk, SessionRequest request);
+    /// @param disk the harness's own, `gameDisk` what the game it measures reads through.
+    Session(
+        Threads::ThreadSystem& threads,
+        Disk::FileSystem& disk,
+        const Disk::FileSystem& gameDisk,
+        Vitals::Board& board,
+        SessionRequest request
+    );
 
     /// Pinned: its measurer holds the request and the record beside it, and its installed run
     /// answers to it, by reference. The request is as it was asked from here on, which nothing rewrites.
     Session(const Session&) = delete;
     Session& operator=(const Session&) = delete;
-
-    /// Gives the log back its listener, where the run heard it.
-    ~Session() override;
+    ~Session() override = default;
 
     /// The renderer this tool exists to drive, made with the run: the engine starts no renderer
     /// of its own and never sees the run.
@@ -176,6 +189,9 @@ private:
 
     const SessionRequest mRequest;
 
+    Vitals::Board& mBoard;
+    MWRender::FrameJudge mJudge;
+
     /// What the renderer is made with: the request's (`SessionRequest::rendererSetup`), and
     /// this as the run. After the request, which it is made from.
     const MWRender::RtxSetup mInstalled;
@@ -187,15 +203,25 @@ private:
     /// and for a flight that goes on from the stop before, which is never staged.
     std::optional<Staging::Hold> mHold;
 
+    /// The harness's own, and the game's.
+    Disk::FileSystem& mDisk;
+    const Disk::FileSystem& mGameDisk;
+
+    /// Where the run is traced (`SessionRequest::mTraces`).
+    std::optional<FrameTraces> mTraces;
+
     /// What a tour meets, where the request watches for findings (`SessionRequest::mWatching`).
     std::optional<TourWatch> mWatch;
+
+    /// Hands the watch what was raised on the board since the last ask.
+    void takeRaised(FindingPlaces& places);
+
+    std::vector<Vitals::Incident> mRaised;
+    NoPlaces mNoPlaces;
 
     /// The title, where more than the note is in it: a tour's leg, or what the navigator shows. Written once a second
     /// into the room it has.
     std::string mTitle;
-
-    /// Whether the log's listener is this run's (`TourWatch::getLog`).
-    bool mListening = false;
 
     /// What the last frame of a stop came to.
     enum class Closes {

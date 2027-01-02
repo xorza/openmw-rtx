@@ -4,9 +4,11 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <functional>
 
 #include <components/esm/luascripts.hpp>
+#include <components/vitals/board.hpp>
 
 #include "scripttracker.hpp"
 #include "util.hpp"
@@ -55,6 +57,9 @@ ScriptsContainer::ScriptsContainer(
 
 void ScriptsContainer::printError(std::int32_t scriptId, std::string_view msg, const std::exception& e) const {
     Log(Debug::Error) << mNamePrefix << "[" << scriptPath(scriptId) << "] " << msg << ": " << e.what();
+    mLua.getBoard().raise(
+        sLuaFailed, { .mSubject = scriptPath(scriptId).value(), .mNote = std::format("{}: {}", msg, e.what()) }
+    );
 }
 
 void ScriptsContainer::addPackage(std::string packageName, sol::main_object package) {
@@ -353,8 +358,7 @@ void ScriptsContainer::receiveEvent(std::string_view eventName, std::string_view
                     break; // Skip other handlers if 'false' was returned.
                 }
             } catch (std::exception& e) {
-                Log(Debug::Error) << mNamePrefix << "[" << scriptPath(h.mScriptId) << "] eventHandler[" << eventName
-                                  << "] failed. " << e.what();
+                printError(h.mScriptId, std::format("eventHandler[{}] failed", eventName), e);
             }
         }
     });

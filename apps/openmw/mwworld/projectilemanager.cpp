@@ -20,6 +20,7 @@
 #include <apps/openmw/mwmechanics/combat.hpp>
 #include <apps/openmw/mwmechanics/creaturestats.hpp>
 #include <apps/openmw/mwmechanics/spellcasting.hpp>
+#include <apps/openmw/mwmechanics/spellutil.hpp>
 #include <apps/openmw/mwphysics/physicssystem.hpp>
 #include <apps/openmw/mwphysics/projectile.hpp>
 #include <apps/openmw/mwrender/animation.hpp>
@@ -144,11 +145,7 @@ ESM::EffectList getMagicBoltData(
             continue;
         }
 
-        if (magicEffect->mBolt.empty()) {
-            projectileIDs.emplace_back(ESM::RefId::stringRefId("VFX_DefaultBolt"));
-        } else {
-            projectileIDs.push_back(magicEffect->mBolt);
-        }
+        projectileIDs.push_back(MWMechanics::getEffectStatics(*magicEffect).mBolt);
 
         if (!magicEffect->mBoltSound.empty()) {
             sounds.emplace(magicEffect->mBoltSound);
@@ -371,7 +368,6 @@ void ProjectileManager::launchMagicBolt(
 
     MagicBoltState state;
     state.mSpellId = spellId;
-    state.mCasterHandle = caster;
     state.mItem = item;
     MWBase::Environment::get().getWorldModel()->registerPtr(caster);
     state.mCaster = caster.getCellRef().getRefNum();
@@ -448,7 +444,6 @@ void ProjectileManager::launchProjectile(
     state.mBowId = bow.getCellRef().getRefId();
     state.mVelocity = orient * osg::Vec3f(0, 1, 0) * speed;
     state.mIdArrow = projectile.getCellRef().getRefId();
-    state.mCasterHandle = actor;
     state.mAttackStrength = attackStrength;
     state.mAttackWindUp = attackWindUp;
 
@@ -468,8 +463,7 @@ void ProjectileManager::launchProjectile(
 
 void ProjectileManager::updateCasters() {
     for (auto& state : mProjectiles) {
-        state.mCasterHandle = state.getCaster();
-        mPhysics->setCaster(state.mProjectileId, state.mCasterHandle);
+        mPhysics->setCaster(state.mProjectileId, state.getCaster());
     }
 
     for (auto& state : mMagicBolts) {
@@ -477,13 +471,13 @@ void ProjectileManager::updateCasters() {
             continue;
         }
 
-        state.mCasterHandle = state.getCaster();
-        if (state.mCasterHandle.isEmpty()) {
+        const Ptr caster = state.getCaster();
+        if (caster.isEmpty()) {
             Log(Debug::Error) << "Couldn't find caster with ID " << state.mCaster;
             cleanupMagicBolt(state);
             continue;
         }
-        mPhysics->setCaster(state.mProjectileId, state.mCasterHandle);
+        mPhysics->setCaster(state.mProjectileId, caster);
     }
 }
 
@@ -881,11 +875,7 @@ void ProjectileManager::saveLoaded(const ESM::ESMReader& reader) {
     }
 }
 
-MWWorld::Ptr ProjectileManager::State::getCaster() {
-    if (!mCasterHandle.isEmpty()) {
-        return mCasterHandle;
-    }
-
+MWWorld::Ptr ProjectileManager::State::getCaster() const {
     return MWBase::Environment::get().getWorldModel()->getPtr(mCaster);
 }
 

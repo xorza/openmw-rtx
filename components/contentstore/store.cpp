@@ -25,6 +25,8 @@
 #include <components/common/hash/digestwords.hpp>
 #include <components/common/hash/hashstate.hpp>
 #include <components/common/language/result.hpp>
+#include <components/common/vitals/deed.hpp>
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/disk/entry.hpp>
 #include <components/disk/file.hpp>
@@ -420,7 +422,7 @@ Store::Store(
     adoptOlderLayout(mDisk, directory / ("v" + std::to_string(sLayoutAdopted)), mDirectory, policy.mVersions);
 
     mMonitor.give([&] {
-        mQueue.emplace_back(StartTask{});
+        mQueue.push_back({ .mTask = StartTask{} });
         return true;
     });
     mWorker = threads.start("content store", Threads::Priority::Normal, [this](const std::stop_token& stop) {
@@ -637,11 +639,16 @@ void Store::write(Filed entry) {
     // holds is its own payload either way, so the queue past its bound holds no more than the writers held
     // beside it. A store that is stopping has no thread to make room, and the wait ends.
     const std::size_t most = mPolicy.mQueuedBytesMost;
+    bool isFull = false;
     mMonitor.give([&] {
-        const auto& queued = std::get<Filed>(mQueue.emplace_back(std::move(entry)));
+        const auto& queued = std::get<Filed>(mQueue.emplace_back(std::move(entry)).mTask);
         mQueuedBytes += queued.mPayload.capacity();
+        isFull = mQueuedBytes > most;
         return true;
     });
+    if (isFull) {
+        Common::ThreadVitals::noteHere({ .mDoing = Common::Doing::Full, .mLabel = "content store" });
+    }
     mMonitor.await([&] { return mQueuedBytes <= most; });
 }
 
@@ -651,18 +658,18 @@ void Store::writeBeside(const std::string_view name, ByteBuffer bytes) {
     mMonitor.give([&] {
         // **The later bytes are the file**: one of the name still waiting would be written and written over, so
         // it leaves the queue where it stands, and the file still lands after every entry handed before it.
-        mStats.mSuperseded += std::erase_if(mQueue, [&](const Task& task) {
-            const BesideTask* const waiting = std::get_if<BesideTask>(&task);
+        mStats.mSuperseded += std::erase_if(mQueue, [&](const Queued& queued) {
+            const BesideTask* const waiting = std::get_if<BesideTask>(&queued.mTask);
             return waiting != nullptr && waiting->mName == name;
         });
-        mQueue.emplace_back(BesideTask{ .mName = std::string(name), .mBytes = std::move(bytes) });
+        mQueue.push_back({ .mTask = BesideTask{ .mName = std::string(name), .mBytes = std::move(bytes) } });
         return true;
     });
 }
 
 void Store::discard(const Key& key, const std::uint32_t kind) {
     mMonitor.give([&] {
-        mQueue.emplace_back(DiscardTask{ .mKey = key, .mKind = kind });
+        mQueue.push_back({ .mTask = DiscardTask{ .mKey = key, .mKind = kind } });
         return true;
     });
 }
@@ -693,6 +700,7 @@ void Store::serve(const std::stop_token& stop) {
     // is taken only from an empty queue, counted by no `flush`, and as short as `sRetiredMostATurn` files, so a
     // write waits behind one turn at the most and the store's going behind no more.
     Task task = StartTask{};
+    std::chrono::steady_clock::time_point asked;
     bool handed = false;
     mMonitor.serve(
         stop, [&] { return !mQueue.empty() || mRetiring; },
@@ -701,10 +709,11 @@ void Store::serve(const std::stop_token& stop) {
             if (!handed) {
                 return;
             }
-            if (const Filed* const write = std::get_if<Filed>(&mQueue.front())) {
+            if (const Filed* const write = std::get_if<Filed>(&mQueue.front().mTask)) {
                 mQueuedBytes -= write->mPayload.capacity();
             }
-            task = std::move(mQueue.front());
+            task = std::move(mQueue.front().mTask);
+            asked = mQueue.front().mAsked;
             mQueue.pop_front();
             ++mInFlight;
         },
@@ -713,6 +722,7 @@ void Store::serve(const std::stop_token& stop) {
                 retireSome();
                 return;
             }
+            Common::noteTaken("content store", asked);
             run(task);
             // Let go of the payload, so an idle store holds no write's bytes.
             task = StartTask{};

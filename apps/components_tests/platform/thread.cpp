@@ -2,12 +2,14 @@
 #include <chrono>
 #include <cstdlib>
 #include <exception>
+#include <memory>
 #include <stop_token>
 #include <string>
 #include <thread>
 
 #include <gtest/gtest.h>
 
+#include <components/common/vitals/threadclock.hpp>
 #include <components/platform/thread.hpp>
 
 namespace Platform {
@@ -54,6 +56,31 @@ TEST(PlatformThreadTest, aThreadsCpuTimeCountsWorkAndNotASleep) {
         spun = cpuTimeOfThisThread() - beforeSpin;
     }
     EXPECT_GE(spun, std::chrono::milliseconds(1)) << "a second's spin ran no CPU";
+}
+
+/// **The clock of a thread says what it ran between two readings a frame apart**: of 20 ms of spinning all but what it
+/// was ready in, and of a sleep of 20 ms less than half. A busy machine may take the CPU away, so where the system does
+/// not say for how long, only that it ran no more than passed.
+TEST(PlatformThreadTest, aThreadsClockTellsTheTimeItRanFromTheTimeItSlept) {
+    using std::chrono::milliseconds;
+    const std::unique_ptr<Common::ThreadClock> clock = clockOfThisThread();
+    std::this_thread::sleep_for(milliseconds(1));
+
+    const Common::ThreadMoment began = clock->read();
+    while (std::chrono::steady_clock::now() - began.mAt < milliseconds(20)) {
+    }
+    const Common::ThreadMoment spun = clock->read();
+    std::this_thread::sleep_for(milliseconds(20));
+    const Common::ThreadMoment slept = clock->read();
+
+    EXPECT_GE(spun.mAt - began.mAt, milliseconds(20));
+    EXPECT_GT(spun.mRan, began.mRan);
+    EXPECT_LE(spun.mRan - began.mRan, (spun.mAt - began.mAt) * 21 / 20) << "a twentieth for the clocks' own rates";
+    EXPECT_LT(slept.mRan - spun.mRan, milliseconds(10));
+    ASSERT_EQ(began.mReady.has_value(), spun.mReady.has_value());
+    if (spun.mReady.has_value()) {
+        EXPECT_GE((spun.mRan - began.mRan) + (*spun.mReady - *began.mReady), milliseconds(19));
+    }
 }
 
 /// A stop ends the sleep at once and says so; one asked before the sleep ends it before it

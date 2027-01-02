@@ -1,5 +1,7 @@
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -16,6 +18,7 @@
 #include <components/threads/threadsystem.hpp>
 #include <components/toutf8/toutf8.hpp>
 #include <components/vfs/manager.hpp>
+#include <components/vitals/board.hpp>
 
 namespace {
 osg::ref_ptr<SceneUtil::RigGeometry> rigNamed(const std::string& name) {
@@ -34,7 +37,8 @@ TEST(SceneUtilAttachTest, aSkinnedPartsPiecesJoinInTheOrderThePartListsThem) {
     Threads::ThreadSystem threads(2);
     const VFS::Manager vfs;
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resources(threads, &vfs, 1.0, &encoder.getStatelessEncoder());
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem resources(threads, board, &vfs, 1.0, &encoder.getStatelessEncoder());
 
     std::vector<osg::ref_ptr<SceneUtil::RigGeometry>> pieces;
     for (const char* name : { "gauntlet a", "gauntlet b", "gauntlet c", "gauntlet d", "gauntlet e" }) {

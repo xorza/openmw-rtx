@@ -8,6 +8,7 @@ openmw_add_library(
         openmw-rtx-vulkan-device-memory
         openmw-rtx-base
     PRIVATE_DEPENDS
+        openmw-common-vitals
         openmw-common-bytes
         openmw-common-math
         openmw-rtx-vulkan-device-bringup

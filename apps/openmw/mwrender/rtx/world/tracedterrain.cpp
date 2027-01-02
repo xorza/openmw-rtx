@@ -214,8 +214,6 @@ TracedTerrain::TracedTerrain(
     const ESM::RefId worldspace
 )
     : Terrain::World(&sceneRoot, &storage, nodeMask, worldspace)
-    , mNormals(new osg::Vec3Array)
-    , mColours(new osg::Vec4ubArray)
     , mDistance(distance)
     , mBorders(new osg::Group)
     , mNodeMask(nodeMask)
@@ -276,7 +274,7 @@ TracedTerrain::CellGrid TracedTerrain::takeGrid() {
     };
 
     // The triangles `TerrainGrid` draws a cell with, and no stitching flags: the vertex order
-    // is `fillVertexBuffers`' own, and the diamond splits each quad the way the game does, so
+    // is `fillPositions`' own, and the diamond splits each quad the way the game does, so
     // a slope is cut here as it is cut on the screen.
     const auto verts = static_cast<std::uint32_t>(mStorage->getCellVertices(mWorldspace));
     grid.mGeometry->setUseDisplayList(false);
@@ -298,7 +296,7 @@ void TracedTerrain::fill(CellGrid& grid, const glm::ivec2& cell) {
     // plane, which is the ground the rasterizer's chunk stands there too.
     grid.mCell = cell;
     const glm::vec2 centre(static_cast<float>(cell.x) + 0.5f, static_cast<float>(cell.y) + 0.5f);
-    mStorage->fillVertexBuffers(0, 1.0f, Convert::toOsg(centre), mWorldspace, *grid.mPositions, *mNormals, *mColours);
+    mStorage->fillPositions(0, 1.0f, Convert::toOsg(centre), mWorldspace, *grid.mPositions);
     grid.mPositions->dirty();
     grid.mGeometry->dirtyBound();
 

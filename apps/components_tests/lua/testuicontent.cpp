@@ -1,15 +1,20 @@
+#include <cstddef>
+#include <span>
+
 #include <gtest/gtest.h>
 
 #include <components/disk/filesystem.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua_ui/content.hpp>
+#include <components/vitals/board.hpp>
 
 namespace {
 using namespace testing;
 
 struct LuaUiContentTest : Test {
     Disk::FileSystem mDisk;
-    LuaUtil::LuaState mLuaState{ nullptr, nullptr };
+    Vitals::Board mBoard{ std::span<std::byte>() };
+    LuaUtil::LuaState mLuaState{ mBoard, nullptr, nullptr };
     sol::protected_function mNew;
 
     LuaUiContentTest() {

@@ -8,6 +8,9 @@
 
 #include <components/common/locking/condition.hpp>
 #include <components/common/locking/mutex.hpp>
+#include <components/common/vitals/deed.hpp>
+#include <components/common/vitals/label.hpp>
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/platform/thread.hpp>
 
 namespace Threads {
@@ -18,7 +21,9 @@ namespace Threads {
 /// worker's failure is a bug; what the world supplies a worker refuses in its own results.
 class Monitor {
 public:
-    Monitor() = default;
+    /// @param name what its lock and its workers' turns are called.
+    explicit Monitor(const Common::Label name)
+        : mMutex(name) {}
 
     /// How a wait with a patience ended (`awaitFor`).
     enum class Awaited : std::uint8_t {
@@ -157,12 +162,15 @@ public:
                 take();
             }
 
-            turn(stop);
+            {
+                const Common::WorkScope worked(Common::Doing::Turn, mMutex.getName());
+                turn(stop);
+            }
         }
     }
 
 private:
-    Mutex mMutex{ "monitor" };
+    Mutex mMutex;
 
     Condition mToWorker;
     Condition mToFrame;

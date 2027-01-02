@@ -11,6 +11,7 @@
 #include <string_view>
 #include <vector>
 
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
@@ -364,9 +365,12 @@ Acquired Swapchain::acquire(VkSemaphore ready, std::uint32_t& index) {
     // Bounded, and the bound is no image this frame rather than a failure: a compositor that
     // stops handing images back is indistinguishable from one that is merely slow, and both
     // `VK_TIMEOUT` and `VK_NOT_READY` are success codes of an acquire.
-    const VkResult result = vkAcquireNextImageKHR(
-        mDevice.getLogical().getHandle(), mHandle.get(), sPresentPatienceNs, ready, VK_NULL_HANDLE, &index
-    );
+    const VkResult result = [&] {
+        const Common::WaitScope waited("a picture of the window's");
+        return vkAcquireNextImageKHR(
+            mDevice.getLogical().getHandle(), mHandle.get(), sPresentPatienceNs, ready, VK_NULL_HANDLE, &index
+        );
+    }();
 
     switch (result) {
         case VK_SUCCESS:
@@ -416,7 +420,10 @@ Presented Swapchain::present(VkSemaphore finished, std::uint32_t index, PresentF
         .pResults = nullptr,
     };
 
-    const VkResult result = vkQueuePresentKHR(mDevice.getLogical().getQueue(), &present);
+    const VkResult result = [&] {
+        const Common::WaitScope waited("the present");
+        return vkQueuePresentKHR(mDevice.getLogical().getQueue(), &present);
+    }();
     if (presented != nullptr) {
         presented->answered(result);
     }

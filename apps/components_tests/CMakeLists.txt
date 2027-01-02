@@ -17,6 +17,7 @@ target_sources(
         crashcatcher/crashmonitor.cpp
         crashcatcher/crashnote.cpp
         crashcatcher/crashpackage.cpp
+        crashcatcher/crashstands.cpp
         crashcatcher/crashsummary.cpp
         nav/bakeplace.cpp
         nav/contours.cpp
@@ -56,6 +57,7 @@ target_sources(
         esmloader/esmdata.cpp
         esmloader/load.cpp
         esmloader/record.cpp
+        esmterrain/storage.cpp
         esmterrain/testgridsampling.cpp
         fallback/testfallback.cpp
         fallback/validate.cpp
@@ -75,6 +77,7 @@ target_sources(
         loadinglistener/screenwait.cpp
         loadinglistener/sequencestack.cpp
         lua/testasync.cpp
+        lua/testcollector.cpp
         lua/testconfiguration.cpp
         lua/testinputactions.cpp
         lua/testl10n.cpp
@@ -99,6 +102,7 @@ target_sources(
         threads/monitor.cpp
         common/hash/murmurhash3.cpp
         threads/threadsystem.cpp
+        threads/use.cpp
         framing/presentation.cpp
         convert/scenegraph.cpp
         convert/testconvertglm.cpp
@@ -127,6 +131,7 @@ target_sources(
         pixels/bc7.cpp
         pixels/blockdecode.cpp
         disk/filesystem.cpp
+        disk/use.cpp
         platform/appendfile.cpp
         platform/file.cpp
         platform/filestat.cpp
@@ -257,6 +262,8 @@ target_link_libraries(
         openmw-contentstore
         openmw-dlss
         openmw-startup
+        openmw-vitals
+        openmw-vitals-watch
         openmw-nav
         openmw-nav-corpus
         openmw-nav-debugdraw
@@ -322,3 +329,4 @@ endif()
 
 include(rtx/tests.cmake)
 include(crashcatcher/tests.cmake)
+include(failingdisk/tests.cmake)

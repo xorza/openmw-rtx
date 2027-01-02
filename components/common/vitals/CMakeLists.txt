@@ -1,0 +1,27 @@
+openmw_add_library(
+    openmw-common-vitals
+    DEPENDS
+        openmw-common-language
+    PRIVATE_DEPENDS
+        openmw-common-text
+    SOURCES
+        deedlog.cpp
+        heldlocks.cpp
+        lockorder.cpp
+        roletallies.cpp
+        threadslot.cpp
+        threadvitals.cpp
+    HEADERS
+        deed.hpp
+        deedlog.hpp
+        frameshare.hpp
+        heldlocks.hpp
+        label.hpp
+        lockorder.hpp
+        roletallies.hpp
+        threadclock.hpp
+        threadslot.hpp
+        threadstand.hpp
+        threadvitals.hpp
+        timespread.hpp
+)

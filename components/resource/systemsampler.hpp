@@ -32,11 +32,20 @@ public:
     /// Repack heap, a hitch a second where a frame allocates (`research/2026-11-20-heap-report-read-time.md`).
     static constexpr std::chrono::seconds sHeapPeriod{ 30 };
 
-    /// Where the two figures are read: the system's (`Platform::availableMemory`, `Platform::heapHeld`), or a
-    /// test's.
+    /// **How much the heap has to have freed since its last trim for another**: a trim walks every arena under its
+    /// lock, so one that would give little back is not worth its wait, and one that has twice as much to give holds a
+    /// frame up twice as long (`research/2027-01-02-tours-under-memory-limits.md`).
+    static constexpr std::uint64_t sTrimLeastBytes = std::uint64_t{ 256 } << 20;
+
+    /// Where the figures are read and the heap is trimmed: the system's (`Platform::availableMemory`,
+    /// `Platform::heapHeld`, `Platform::trimHeap`), or a test's.
     struct Sources {
         std::function<Result<std::uint64_t, Platform::MemoryUnread>()> mAvailable;
         std::function<std::optional<Platform::HeapHeld>()> mHeap;
+
+        /// The process's anonymous memory, swapped out or not, which a page the heap gave back is no part of.
+        std::function<std::optional<std::uint64_t>()> mAnonymous;
+        std::function<void()> mTrim;
     };
 
     explicit SystemSampler(Sources sources);
@@ -49,14 +58,24 @@ public:
     /// gave back to the system is in the system's figure, and what a load took it took from the heap's free
     /// memory first. Both lean low, where a figure too high is memory the caches keep that nothing has. A heap
     /// whose allocator says nothing is carried as nothing.
+    ///
+    /// **Short of the reserve, the heap gives back what it holds free** (`CacheBudget::sReserveBytes`): an arena's free
+    /// memory serves that arena alone, so another that grows takes the system's last while a gigabyte stands free, and
+    /// the system ends the process. systemd's answer to memory pressure is the same (https://systemd.io/PRESSURE/).
     SystemReading sample(std::chrono::steady_clock::time_point now, const CacheFlows& flows);
 
 private:
+    void readAvailable();
+    void readHeap(std::chrono::steady_clock::time_point now);
+
     Sources mSources;
     std::optional<std::uint64_t> mAvailable;
 
     /// The heap's free memory as last read and carried since, nothing where its allocator says none.
     std::optional<std::uint64_t> mHeapFree;
     std::optional<std::chrono::steady_clock::time_point> mHeapRead;
+
+    /// The least the heap held free since its last trim, which that trim could not give back.
+    std::uint64_t mHeapStays = 0;
 };
 } // namespace Resource

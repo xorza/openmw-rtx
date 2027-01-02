@@ -4,6 +4,7 @@
 #include <cassert>
 #include <span>
 
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/rtx/base/error.hpp>
@@ -269,6 +270,7 @@ void checkVkWait(const LogicalDevice& device, const VkResult result, const char*
 }
 
 void awaitVk(const LogicalDevice& device, VkFence fence, const char* what, std::uint64_t patience) {
+    const Common::WaitScope waited("the card");
     checkVkWait(device, vkWaitForFences(device.getHandle(), 1, &fence, VK_TRUE, patience), what, patience);
 }
 } // namespace RtxVulkan

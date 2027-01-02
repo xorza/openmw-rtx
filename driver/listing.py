@@ -1,7 +1,7 @@
 """Every tracked source is one the build compiles, since a source no `CMakeLists.txt` names is never compiled and
 nothing else says so: the compile database read against the working tree after `omw build` and in the gate.
 Excused: a file for another system by its name's ending, `NOT_ON_WINDOWS` on Windows, `ONLY_ON_WINDOWS` elsewhere,
-`ONLY_UNDER` in every flavour but its own, and `ELSEWHERE`."""
+`ONLY_UNDER` in every flavour but its own, `BARE_LINUX` where the disk's tests are not built, and `ELSEWHERE`."""
 
 import json
 import os
@@ -36,6 +36,10 @@ ONLY_UNDER = {
     "components/platform/tsanlookuplinux.cpp": "tsan",
 }
 
+# What stands between its tests and the C library (`apps/components_tests/failingdisk/tests.cmake`): Linux's alone, and
+# no sanitizer's, which stands there itself.
+BARE_LINUX = "apps/components_tests/failingdisk/"
+
 
 def _other_system(name: str, windows: bool) -> bool:
     stem = PurePosixPath(name).stem
@@ -49,7 +53,8 @@ def unlisted(tracked: list[str], compiled: set[str], windows: bool, flavour: str
     sources = [name for name in tracked if name.endswith(".cpp") and name.startswith(("apps/", "components/"))]
     return sorted(name for name in sources
                   if name not in compiled and name not in ELSEWHERE and not _other_system(name, windows)
-                  and ONLY_UNDER.get(name, flavour) == flavour)
+                  and ONLY_UNDER.get(name, flavour) == flavour
+                  and not (name.startswith(BARE_LINUX) and (windows or flavour in ("asan", "tsan"))))
 
 
 # What `cmake/Checks.cmake` puts in every first-party command, on each compiler family: a flag

@@ -76,12 +76,7 @@ MWWorld::Ptr Projectile::getTarget() const {
     return target ? target->getPtr() : MWWorld::Ptr();
 }
 
-MWWorld::Ptr Projectile::getCaster() const {
-    return mCaster;
-}
-
 void Projectile::setCaster(const MWWorld::Ptr& caster) {
-    mCaster = caster;
     mCasterColObj = [this, &caster]() -> const btCollisionObject* {
         const Actor* actor = mPhysics->getActor(caster);
         if (actor) {

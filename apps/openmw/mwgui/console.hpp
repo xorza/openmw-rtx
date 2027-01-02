@@ -8,13 +8,13 @@
 
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwscript/compilercontext.hpp>
+#include <apps/openmw/mwworld/ptr.hpp>
 #include <components/compiler/errorhandler.hpp>
 #include <components/compiler/extensions.hpp>
 #include <components/compiler/output.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/platform/appendfile.hpp>
 
-#include "referenceinterface.hpp"
 #include "windowbase.hpp"
 
 namespace Disk {
@@ -22,12 +22,12 @@ class FileSystem;
 }
 
 namespace MWGui {
-class Console : public WindowBase, private Compiler::ErrorHandler, public ReferenceInterface {
+class Console : public WindowBase, private Compiler::ErrorHandler {
 public:
     /// Set the implicit object for script execution
     void setSelectedObject(const MWWorld::Ptr& object);
 
-    MWWorld::Ptr getSelectedObject() const { return mPtr; }
+    MWWorld::Ptr getSelectedObject() const;
 
     MyGUI::EditBox* mCommandLine{};
     MyGUI::EditBox* mHistory{};
@@ -72,22 +72,18 @@ public:
 
     void executeFile(const std::filesystem::path& path);
 
-    void updateSelectedObjectPtr(const MWWorld::Ptr& currentPtr, const MWWorld::Ptr& newPtr);
-
-    void onFrame(float dt) override { checkReferenceAvailable(); }
+    void onFrame(float dt) override;
 
     void clear() override;
-
-    void resetReference() override;
 
     const std::string& getConsoleMode() const { return mConsoleMode; }
 
     void setConsoleMode(std::string_view mode);
 
-protected:
-    void onReferenceUnavailable() override;
-
 private:
+    /// Chosen in one cell and used from any other.
+    MWWorld::SafePtr mSelected;
+
     std::string mConsoleMode;
 
     void updateConsoleTitle();

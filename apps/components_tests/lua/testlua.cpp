@@ -1,4 +1,6 @@
+#include <cstddef>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 #include <gmock/gmock.h>
@@ -7,6 +9,7 @@
 #include <components/lua/luastate.hpp>
 #include <components/testing/expecterror.hpp>
 #include <components/testing/util.hpp>
+#include <components/vitals/board.hpp>
 
 namespace {
 using namespace testing;
@@ -135,7 +138,8 @@ struct LuaStateTest : Test {
     );
 
     LuaUtil::ScriptsConfiguration mCfg;
-    LuaUtil::LuaState mLua{ mVFS.get(), &mCfg };
+    Vitals::Board mBoard{ std::span<std::byte>() };
+    LuaUtil::LuaState mLua{ mBoard, mVFS.get(), &mCfg };
 };
 
 TEST_F(LuaStateTest, Sandbox) {
@@ -307,7 +311,7 @@ TEST_F(LuaStateTest, UnsafeFunction) {
 }
 
 TEST_F(LuaStateTest, ProvideAPI) {
-    LuaUtil::LuaState lua(mVFS.get(), &mCfg);
+    LuaUtil::LuaState lua(mBoard, mVFS.get(), &mCfg);
     lua.protectedCall([&](LuaUtil::LuaView& view) {
         sol::table api1 = LuaUtil::makeReadOnly(view.sol().create_table_with("name", "api1"));
         sol::table api2 = LuaUtil::makeReadOnly(view.sol().create_table_with("name", "api2"));

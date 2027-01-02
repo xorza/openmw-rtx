@@ -19,6 +19,7 @@
 #include "esmstore.hpp"
 #include "failedaction.hpp"
 #include "inventorystore.hpp"
+#include "modelstopreload.hpp"
 #include "nullaction.hpp"
 #include "ptr.hpp"
 #include "worldmodel.hpp"
@@ -292,10 +293,10 @@ bool Class::useAnim() const {
     return false;
 }
 
-void Class::getModelsToPreload(const ConstPtr& ptr, std::vector<VFS::Path::NormalizedView>& models) const {
+void Class::getModelsToPreload(const ConstPtr& ptr, ModelsToPreload& models) const {
     const VFS::Path::NormalizedView model = getModel(ptr);
     if (!model.empty()) {
-        models.push_back(model);
+        models.mModels.push_back(model);
     }
 }
 

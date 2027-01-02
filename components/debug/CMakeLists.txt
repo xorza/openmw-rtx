@@ -13,4 +13,5 @@ openmw_add_library(
         debuglog.hpp
         framestats.hpp
         logbuffer.hpp
+        longeststage.hpp
 )

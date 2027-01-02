@@ -98,9 +98,8 @@ private:
         std::shared_ptr<MWRender::EffectAnimationTime> mEffectAnimationTime;
 
         ESM::RefNum mCaster;
-        MWWorld::Ptr mCasterHandle;
 
-        MWWorld::Ptr getCaster();
+        MWWorld::Ptr getCaster() const;
 
         // MW-ids of a magic projectile
         std::vector<ESM::RefId> mIdMagic;

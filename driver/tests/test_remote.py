@@ -223,6 +223,11 @@ class RemoteLineTest(unittest.TestCase):
                          ["--window", "--views=ship"])
         self.assertEqual(remote_line(["--views=ship"], "shot", [], Path("/")).args, ["--views=ship"])
 
+    def test_a_runs_traces_come_back_beside_its_record(self):
+        line = remote_line(["--every=1", "--out=tour", "--trace=traces"], "tour", [], Path("/desk/tree"))
+        self.assertEqual(line.args, ["--every=1", "--out=/desk/tree/tour", "--trace=/desk/tree/traces"])
+        self.assertEqual(line.outputs, [Path("/desk/tree/tour"), Path("/desk/tree/traces")])
+
     def test_a_path_is_made_absolute_without_reading_the_links_of_this_machine(self):
         self.assertEqual(remote_line(["--keys=../keys.txt"], "film", [], Path("/desk/tree/sub")).inputs,
                          [Path("/desk/tree/keys.txt")])

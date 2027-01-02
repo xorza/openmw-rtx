@@ -1,8 +1,11 @@
 #pragma once
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <map>
 #include <memory>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -15,6 +18,8 @@
 
 #include "cell.hpp"
 #include "cellreflist.hpp"
+#include "idletime.hpp"
+#include "keptreferences.hpp"
 #include "livecellref.hpp"
 #include "ptr.hpp"
 #include "timestamp.hpp"
@@ -81,6 +86,7 @@ struct Npc;
 
 namespace MWWorld {
 class ESMStore;
+class WorldModel;
 struct CellStoreImp;
 
 using CellStoreTuple = std::tuple<
@@ -130,11 +136,11 @@ using CellStoreTuple = std::tuple<
     CellRefList<ESM4::Sound>,
     CellRefList<ESM4::StaticCollection>>;
 
-/// \brief Mutable state of a cell
+/// **A cell, what play changed in it, and its references while something needs them** (`docs/memory.md`). Whatever asks
+/// for the references brings them in, and the world lets them go again between two frames: a `Ptr` into a cell nobody
+/// holds (`CellHold`) is good until the frame ends, and is kept longer as its number (`SafePtr`).
 class CellStore {
 public:
-    enum State { State_Unloaded, State_Preloaded, State_Loaded };
-
     /// Should this reference be accessible to the outside world (i.e. to scripts / game logic)?
     /// Determined based on the deletion flags. By default, objects deleted by content files are never accessible;
     /// objects deleted by setCount(0) are still accessible *if* they came from a content file (needed for vanilla
@@ -157,14 +163,17 @@ public:
     /// The supported types are defined at the bottom of this file.
     template <typename T>
     LiveCellRefBase* insert(const LiveCellRef<T>* ref) {
-        mHasState = true;
         CellRefList<T>& list = get<T>();
         LiveCellRefBase* ret = &list.insert(*ref);
         requestMergedRefsUpdate();
         return ret;
     }
 
+    /// A cell as the content has it, its maker's own.
     CellStore(MWWorld::Cell&& cell, const MWWorld::ESMStore& store);
+
+    /// A cell of `world`, which counts it while it is loaded and lets its references go.
+    CellStore(MWWorld::Cell&& cell, const MWWorld::ESMStore& store, WorldModel& world);
 
     CellStore(const CellStore&) = delete;
 
@@ -178,28 +187,29 @@ public:
 
     const MWWorld::Cell* getCell() const;
 
-    State getState() const;
+    /// Whether the references are in now, which changes nothing but what an answer costs.
+    bool isLoaded() const { return mLoaded != nullptr; }
 
-    const std::vector<ESM::RefId>& getPreloadedIds() const;
-    ///< Get Ids of objects in this cell, only valid in State_Preloaded
+    /// Whether play changed references that are let go.
+    bool hasKeptChanges() const { return mKept.mChanged.getBytes() > 0; }
+
+    /// Whether they ever were, in this game or in the one it was saved from.
+    bool hasBeenLoaded() const { return mHasBeenLoaded || mHasState; }
 
     bool hasState() const;
     ///< Does this cell have state that needs to be stored in a saved game file?
 
-    bool hasId(const ESM::RefId& id) const;
-    ///< May return true for deleted IDs when in preload state. Will return false, if cell is
-    /// unloaded.
-    /// @note Will not account for moved references which may exist in Loaded state. Use search() instead if the
-    /// cell is loaded.
+    /// Whether a reference of this name may stand here, asked without loading the cell. A wrong yes is rare, and the
+    /// search after it finds nothing.
+    /// @param holding the cells the content puts one of the name in, sorted.
+    bool mayHold(const ESM::RefId& id, std::span<const ESM::RefId> holding) const;
 
     Ptr search(const ESM::RefId& id);
-    ///< Will return an empty Ptr if cell is not loaded. Does not check references in
-    /// containers.
+    ///< Does not check references in containers.
     /// @note Triggers CellStore hasState flag.
 
     ConstPtr searchConst(const ESM::RefId& id) const;
-    ///< Will return an empty Ptr if cell is not loaded. Does not check references in
-    /// containers.
+    ///< Does not check references in containers.
     /// @note Does not trigger CellStore hasState flag.
 
     float getWaterLevel() const;
@@ -216,11 +226,14 @@ public:
     std::size_t count() const;
     ///< Return total number of references, including deleted ones.
 
-    void load();
-    ///< Load references from content file.
+    /// Brings the references in where they are not: those of the content, as play changed them.
+    void load() { loaded(); }
 
-    void preload();
-    ///< Build ID list from content file.
+    /// Says that an object of this cell was asked for, which the cell was not.
+    void noteUse();
+
+    /// The reference of this number, of those this cell brought in.
+    Ptr searchNumber(const ESM::RefNum& number);
 
     /// Call visitor (MWWorld::Ptr) for each reference. visitor must return a bool. Returning
     /// false will abort the iteration.
@@ -230,20 +243,17 @@ public:
     /// \return Iteration completed?
     template <class Visitor>
     bool forEach(Visitor&& visitor, bool includeDeleted = false) {
-        if (mState != State_Loaded) {
-            return false;
+        const Loaded& references = loaded();
+        if (references.mMergedRefsNeedsUpdate) {
+            updateMergedRefs();
         }
-
-        if (mMergedRefsNeedsUpdate) {
-            updateMergedRefs(includeDeleted);
-        }
-        if (mMergedRefs.empty()) {
+        if (references.mMergedRefs.empty()) {
             return true;
         }
 
         mHasState = true;
 
-        for (LiveCellRefBase* mergedRef : mMergedRefs) {
+        for (LiveCellRefBase* mergedRef : references.mMergedRefs) {
             if (!includeDeleted && !isAccessible(mergedRef->mData, mergedRef->mRef)) {
                 continue;
             }
@@ -262,15 +272,12 @@ public:
     /// \return Iteration completed?
     template <class Visitor>
     bool forEachConst(Visitor&& visitor, bool includeDeleted = false) const {
-        if (mState != State_Loaded) {
-            return false;
+        const Loaded& references = loaded();
+        if (references.mMergedRefsNeedsUpdate) {
+            const_cast<CellStore&>(*this).updateMergedRefs();
         }
 
-        if (mMergedRefsNeedsUpdate) {
-            updateMergedRefs(includeDeleted);
-        }
-
-        for (const LiveCellRefBase* mergedRef : mMergedRefs) {
+        for (const LiveCellRefBase* mergedRef : references.mMergedRefs) {
             if (!includeDeleted && !isAccessible(mergedRef->mData, mergedRef->mRef)) {
                 continue;
             }
@@ -289,21 +296,18 @@ public:
     /// \return Iteration completed?
     template <class T, class Visitor>
     bool forEachType(Visitor&& visitor, bool includeDeleted = false) {
-        if (mState != State_Loaded) {
-            return false;
+        const Loaded& references = loaded();
+        if (references.mMergedRefsNeedsUpdate) {
+            updateMergedRefs();
         }
-
-        if (mMergedRefsNeedsUpdate) {
-            updateMergedRefs(includeDeleted);
-        }
-        if (mMergedRefs.empty()) {
+        if (references.mMergedRefs.empty()) {
             return true;
         }
 
         mHasState = true;
 
         for (LiveCellRefBase& base : get<T>().mList) {
-            if (mMovedToAnotherCell.contains(&base)) {
+            if (references.mMovedToAnotherCell.contains(&base)) {
                 continue;
             }
             if (!includeDeleted && !isAccessible(base.mData, base.mRef)) {
@@ -314,7 +318,7 @@ public:
             }
         }
 
-        for (auto& entry : mMovedHere) {
+        for (const auto& entry : references.mMovedHere) {
             LiveCellRefBase* base = entry.first;
             if (dynamic_cast<LiveCellRef<T>*>(base)) {
                 if (!visitor(MWWorld::Ptr(base, this))) {
@@ -349,6 +353,7 @@ public:
 
     void readFog(ESM::ESMReader& reader);
 
+    /// What play changed, written as a save has it: where nothing is loaded, as it was written when it was let go.
     void writeReferences(ESM::ESMWriter& writer) const;
 
     struct GetCellStoreCallback {
@@ -372,7 +377,7 @@ public:
     [[nodiscard]] std::vector<SavedChange> readReferences(ESM::ESMReader& reader, GetCellStoreCallback* callback);
 
     void respawn();
-    ///< Check mLastRespawn and respawn references if necessary. This is a no-op if the cell is not loaded.
+    ///< Check mLastRespawn and respawn references if necessary.
 
     CellStore* getOriginCell(const Ptr& object) const;
 
@@ -380,6 +385,9 @@ public:
 
 private:
     friend struct CellStoreImp;
+    friend class CellHold;
+    friend class LoadedCells;
+    friend class WorldModel;
 
     const MWWorld::ESMStore& mStore;
 
@@ -389,9 +397,8 @@ private:
     std::unique_ptr<ESM::FogState> mFogState;
 
     MWWorld::Cell mCellVariant;
-    State mState = State_Unloaded;
+    bool mHasBeenLoaded = false;
     bool mHasState = false;
-    std::vector<ESM::RefId> mIds;
     float mWaterLevel;
 
     MWWorld::TimeStamp mLastRespawn;
@@ -402,37 +409,97 @@ private:
         return MWWorld::TupleTypeIndex<CellRefList<T>, CellStoreTuple>::value;
     }
 
-    std::unique_ptr<CellStoreImp> mCellStoreImp;
-    std::vector<CellRefListBase*> mCellRefLists;
+    using MovedRefTracker = std::map<LiveCellRefBase*, MWWorld::CellStore*>;
+
+    // (item, max charge)
+    using TRechargingItems = std::vector<std::pair<LiveCellRefBase*, float>>;
+
+    /// The references, and what is found by walking them.
+    struct Loaded {
+        std::unique_ptr<CellStoreImp> mCellStoreImp;
+        std::vector<CellRefListBase*> mCellRefLists;
+
+        // References owned by a different cell that have been moved here.
+        // <reference, cell the reference originally came from>
+        MovedRefTracker mMovedHere;
+        // References owned by this cell that have been moved to another cell.
+        // <reference, cell the reference was moved to>
+        MovedRefTracker mMovedToAnotherCell;
+
+        // Merged list of ref's currently in this cell - i.e. with added refs from mMovedHere, removed refs from
+        // mMovedToAnotherCell. The deleted are in it, whoever asked first, and who asks for the others leaves them out.
+        std::vector<LiveCellRefBase*> mMergedRefs;
+        bool mMergedRefsNeedsUpdate = true;
+
+        // The hash of each merged ref's id but the deleted ones', sorted and rebuilt with the merged list: what a
+        // loaded store answers mayHold by without visiting its refs. A hash that two ids share answers yes for both,
+        // and the search after it tells them apart.
+        std::vector<std::size_t> mMergedIdHashes;
+
+        TRechargingItems mRechargingItems;
+        bool mRechargingItemsUpToDate = false;
+
+        Loaded();
+        ~Loaded();
+        Loaded(const Loaded&) = delete;
+        Loaded& operator=(const Loaded&) = delete;
+    };
+
+    /// What stands for the references while they are let go.
+    struct Kept {
+        KeptReferences mChanged;
+
+        /// The cells that own what stands here and came from them.
+        std::vector<CellStore*> mOrigins;
+
+        /// The names of what stands here and the content does not put here, hashed and sorted.
+        std::vector<std::size_t> mAddedIdHashes;
+
+        /// Where the world's clock stood when they went, and whether its going on changes anything here.
+        IdleTime mLeftAt;
+        bool mIsIdleTimeDue = false;
+    };
+
+    WorldModel* mWorld = nullptr; // null for a cell of the content alone
+    std::unique_ptr<Loaded> mLoaded;
+    Kept mKept;
+    mutable std::uint32_t mHolds = 0;
+    mutable std::uint64_t mLastUse = 0;
+
+    /// The one way to the references.
+    Loaded& loaded();
+
+    // The references are this cell's whether they are in or not, so bringing them in changes nothing of it.
+    const Loaded& loaded() const { return const_cast<CellStore&>(*this).loaded(); }
+
+    void loadAll();
+
+    /// Writes down what stands for the references. They stay until `dropReferences`, as a cell that goes with this one
+    /// may have to name them.
+    /// @param placed the numbers the content puts here, sorted.
+    void keepReferences(std::span<const ESM::RefNum> placed);
+
+    void dropReferences() { mLoaded = nullptr; }
+
+    /// Whether an hour's rest or a second's recharge would change something here.
+    bool isIdleTimeDue() const;
+
+    /// Whether some of either has passed that what is kept does not show.
+    bool isIdleTimePassed() const;
+
+    /// Takes over what came from `origin`, which is loaded, and stands here.
+    void takeFrom(CellStore& origin);
 
     template <class T>
     CellRefList<T>& get() {
         mHasState = true;
-        return static_cast<CellRefList<T>&>(*mCellRefLists[getTypeIndex<T>()]);
+        return static_cast<CellRefList<T>&>(*loaded().mCellRefLists[getTypeIndex<T>()]);
     }
 
     template <class T>
     const CellRefList<T>& get() const {
-        return static_cast<const CellRefList<T>&>(*mCellRefLists[getTypeIndex<T>()]);
+        return static_cast<const CellRefList<T>&>(*loaded().mCellRefLists[getTypeIndex<T>()]);
     }
-
-    using MovedRefTracker = std::map<LiveCellRefBase*, MWWorld::CellStore*>;
-    // References owned by a different cell that have been moved here.
-    // <reference, cell the reference originally came from>
-    MovedRefTracker mMovedHere;
-    // References owned by this cell that have been moved to another cell.
-    // <reference, cell the reference was moved to>
-    MovedRefTracker mMovedToAnotherCell;
-
-    // Merged list of ref's currently in this cell - i.e. with added refs from mMovedHere, removed refs from
-    // mMovedToAnotherCell
-    mutable std::vector<LiveCellRefBase*> mMergedRefs;
-    mutable bool mMergedRefsNeedsUpdate = false;
-
-    // The hash of each merged ref's id, sorted and rebuilt with the merged list: what a loaded store answers
-    // hasId by without visiting its refs. A hash that two ids share answers yes for both, and the search after it
-    // tells them apart.
-    mutable std::vector<std::size_t> mMergedIdHashes;
 
     // Get the Ptr for the given ref which originated from this cell (possibly moved to another cell at this point).
     Ptr getCurrentPtr(MWWorld::LiveCellRefBase* ref);
@@ -442,22 +509,14 @@ private:
 
     /// Repopulate mMergedRefs.
     void requestMergedRefsUpdate();
-    void updateMergedRefs(bool includeDeleted = false) const;
+    void updateMergedRefs();
 
-    // (item, max charge)
-    using TRechargingItems = std::vector<std::pair<LiveCellRefBase*, float>>;
-    TRechargingItems mRechargingItems;
-
-    bool mRechargingItemsUpToDate = false;
+    /// Whether a reference of this name stands here, or one whose name hashes alike.
+    bool holds(const ESM::RefId& id) const;
 
     void updateRechargingItems();
     void rechargeItems(float duration);
     void checkItem(const Ptr& ptr);
-
-    /// Run through references and store IDs
-    void listRefs(const ESM::Cell& cell);
-    void listRefs(const ESM4::Cell& cell);
-    void listRefs();
 
     void loadRefs(const ESM::Cell& cell);
     void loadRefs(const ESM4::Cell& cell);

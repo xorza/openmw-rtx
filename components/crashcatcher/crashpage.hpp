@@ -9,6 +9,7 @@
 #include <string_view>
 
 #include <components/platform/sharedmemory.hpp>
+#include <components/vitals/block.hpp>
 
 namespace Crash {
 /// How many bytes of a path the page holds, as UTF-8: the game's log, and the folder its
@@ -74,6 +75,13 @@ struct Heartbeat {
     char mReportPath[sPathCapacity];
 };
 
+/// All of the page: the heartbeat, and the room the game's vitals board stands in, which the monitor reads once the
+/// game is gone.
+struct Shared {
+    Heartbeat mHeartbeat;
+    Vitals::Block mBoard;
+};
+
 /// What `Heartbeat::mEnd` holds once the game reached its end: a word no fresh page holds.
 inline constexpr std::uint32_t sEndReached = 0x454E4421;
 
@@ -92,7 +100,16 @@ public:
     /// The monitor's side of the page `process` made. Null where it is gone or never was.
     static SharedPage open(std::uint32_t process);
 
-    Heartbeat* get() const { return static_cast<Heartbeat*>(mMemory.data()); }
+    Heartbeat* get() const {
+        auto* const shared = static_cast<Shared*>(mMemory.data());
+        return shared != nullptr ? &shared->mHeartbeat : nullptr;
+    }
+
+    /// The board's block, noughts until the game makes a board in it. Null where the page is.
+    Vitals::Block* getBoard() const {
+        auto* const shared = static_cast<Shared*>(mMemory.data());
+        return shared != nullptr ? &shared->mBoard : nullptr;
+    }
 
     /// The monitor's answer where it has given one, or `Unanswered`.
     MonitorAnswer readAnswer() const;

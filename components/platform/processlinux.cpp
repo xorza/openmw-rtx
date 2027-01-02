@@ -369,12 +369,15 @@ std::optional<MachineStalls> machineStalls() {
     };
     const std::optional<LinuxText::PressureStalls> memory = pressure("/proc/pressure/memory");
     const std::optional<LinuxText::PressureStalls> storage = pressure("/proc/pressure/io");
+    const std::optional<std::string_view> cpu = KernelFile::read("/proc/pressure/cpu", buffer);
+    const std::optional<std::chrono::microseconds> cpuSome
+        = cpu.has_value() ? LinuxText::pressureSome(*cpu) : std::nullopt;
     const std::optional<std::string_view> vmstat = KernelFile::read("/proc/vmstat", buffer);
     const std::optional<LinuxText::SwappedPages> swapped
         = vmstat.has_value() ? LinuxText::swappedPages(*vmstat) : std::nullopt;
     // NOLINTNEXTLINE(google-runtime-int): sysconf's type
     const long pageBytes = sysconf(_SC_PAGESIZE);
-    if (!memory.has_value() || !storage.has_value() || !swapped.has_value() || pageBytes <= 0) {
+    if (!memory.has_value() || !storage.has_value() || !cpuSome.has_value() || !swapped.has_value() || pageBytes <= 0) {
         return std::nullopt;
     }
 
@@ -383,6 +386,7 @@ std::optional<MachineStalls> machineStalls() {
         .mMemoryFull = memory->mFull,
         .mStorageSome = storage->mSome,
         .mStorageFull = storage->mFull,
+        .mCpuSome = *cpuSome,
         .mSwappedInBytes = swapped->mIn * static_cast<std::uint64_t>(pageBytes),
         .mSwappedOutBytes = swapped->mOut * static_cast<std::uint64_t>(pageBytes),
     };

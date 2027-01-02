@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <iterator>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -51,6 +52,7 @@
 #include <components/sceneutil/stateupdater.hpp>
 #include <components/sceneutil/texmat.hpp>
 #include <components/sceneutil/userdata.hpp>
+#include <components/sceneutil/util.hpp>
 #include <components/sceneutil/workqueue.hpp>
 #include <components/sceneutil/writescene.hpp>
 #include <components/settings/values.hpp>
@@ -97,6 +99,9 @@ public:
             for (const VFS::Path::Normalized& v : mTextures) {
                 mResourceSystem->getImageManager()->getImage(v);
             }
+            for (const VFS::Path::Normalized& v : mModelImages) {
+                mResourceSystem->getImageManager()->getModelImage(v);
+            }
             for (const VFS::Path::Normalized& v : mKeyframes) {
                 mResourceSystem->getKeyframeManager()->get(v);
             }
@@ -107,6 +112,7 @@ public:
 
     std::vector<VFS::Path::Normalized> mModels;
     std::vector<VFS::Path::Normalized> mTextures;
+    std::vector<VFS::Path::Normalized> mModelImages;
     std::vector<VFS::Path::Normalized> mKeyframes;
 
 private:
@@ -228,8 +234,14 @@ Terrain::World* RenderingManager::getTerrain() {
     return mTerrain;
 }
 
-void RenderingManager::preloadCommonAssets(const MWWorld::WeatherStore& weathers) {
+void RenderingManager::preloadCommonAssets(
+    const MWWorld::WeatherStore& weathers,
+    std::vector<VFS::Path::Normalized> models,
+    std::vector<VFS::Path::Normalized> textures
+) {
     auto workItem = std::make_shared<PreloadCommonAssetsWorkItem>(mResourceSystem);
+    workItem->mModels = std::move(models);
+    workItem->mTextures = std::move(textures);
     for (const MWWorld::Weather* weather : weathers) {
         if (!weather->mParticleEffect.empty()) {
             workItem->mModels.push_back(weather->mParticleEffect);
@@ -251,6 +263,12 @@ void RenderingManager::preloadCommonAssets(const MWWorld::WeatherStore& weathers
     const VFS::Manager* vfs = mResourceSystem->getVFS();
     const auto defaultLandTexture = Resource::correctTexturePath(ESM::Land::sDefaultTexture, *vfs);
     workItem->mTextures.emplace_back(defaultLandTexture);
+
+    // No model names the sheets of an enchantment's glow, so no cell's preload would load them.
+    std::ranges::copy_if(
+        SceneUtil::getGlowTextureNames(), std::back_inserter(workItem->mModelImages),
+        [&](const VFS::Path::Normalized& sheet) { return vfs->exists(sheet); }
+    );
 
     mWorkQueue->addWorkItem(std::move(workItem));
 }

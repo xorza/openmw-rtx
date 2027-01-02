@@ -54,6 +54,17 @@ enum class Timing : std::uint32_t {
     /// `Update`, which is the whole gap between two frames and has the hold inside it.
     Sleep,
 
+    /// What state the host's thread was in, the four of them the whole of `Frame` (`Common::FrameShare`): it ran; it
+    /// was ready and no CPU was free, nought where the system does not say; it stood in a wait or a call with a name;
+    /// or it stood still and nothing says why.
+    Ran,
+    Ready,
+    Named,
+    Unnamed,
+
+    /// The host's thread in calls to the disk, run or not: a share of the frame across all four.
+    Files,
+
     /// How many there are, which `NamedEnum` holds the table below to: a timing added here and
     /// not there would index past `FrameSpend::mMs`.
     Count,
@@ -77,6 +88,11 @@ inline constexpr NamedEnum sTimings{ std::array{
     std::pair{ Timing::Interface, std::string_view("interface") },
     std::pair{ Timing::Hidden, std::string_view("hidden") },
     std::pair{ Timing::Sleep, std::string_view("sleep") },
+    std::pair{ Timing::Ran, std::string_view("ran") },
+    std::pair{ Timing::Ready, std::string_view("ready") },
+    std::pair{ Timing::Named, std::string_view("named") },
+    std::pair{ Timing::Unnamed, std::string_view("unnamed") },
+    std::pair{ Timing::Files, std::string_view("files") },
 } };
 
 inline constexpr std::size_t sTimingCount = sTimings.mNames.size();
@@ -84,6 +100,11 @@ inline constexpr std::size_t sTimingCount = sTimings.mNames.size();
 inline constexpr std::size_t indexOf(const Timing timing) {
     return static_cast<std::size_t>(timing);
 }
+
+/// The timings that sum to the frame: neither the frame itself nor a share of one of them, since `Wait` is most of
+/// `Finish`, `Upload` most of `Place`, `Sleep` part of `Update`, and the host's states cut the frame another way.
+inline constexpr std::array sStretches{ Timing::Finish, Timing::Walk, Timing::Place, Timing::Trace, Timing::Views,
+    Timing::Present, Timing::Update, Timing::Interface, Timing::Hidden };
 
 /// What one measured frame spent on the host, by phase — an array over `Timing`, because that
 /// is what `FrameSamples` holds and what it becomes, and a signature of six doubles in a row is
@@ -106,21 +127,21 @@ struct FrameSpend {
     }
 
     /// What this frame came to once `arriving` opened: its own figures with the arriving frame's `Frame`,
-    /// `Update`, `Interface`, `Hidden` and `Sleep`. `Frame` runs from one frame's opening to the next, so it
-    /// holds the gap the next frame arrived through and this frame's work, which is the span a hitch is read in.
+    /// `Update`, `Interface`, `Hidden` and `Sleep`, and the states the host was in. `Frame` runs from one frame's
+    /// opening to the next, so it holds the gap the next frame arrived through and this frame's work, which is the span
+    /// a hitch is read in.
     FrameSpend closedBy(const FrameSpend& arriving) const {
         FrameSpend closed = *this;
-        for (const Timing timing :
-            { Timing::Frame, Timing::Update, Timing::Interface, Timing::Hidden, Timing::Sleep }) {
+        for (const Timing timing : { Timing::Frame, Timing::Update, Timing::Interface, Timing::Hidden, Timing::Sleep,
+                 Timing::Ran, Timing::Ready, Timing::Named, Timing::Unnamed, Timing::Files }) {
             closed.at(timing) = arriving.at(timing);
         }
         return closed;
     }
 };
 
-/// The three largest stretches `spend` is made of, largest first and a tie in `Timing`'s order, as "update 14.5
-/// finish 2.2 walk 0.6": the figures that sum to the frame, and neither the frame itself nor a share of one of
-/// them, since `Wait` is most of `Finish`, `Upload` most of `Place` and `Sleep` part of `Update`.
+/// The three largest stretches `spend` is made of (`sStretches`), largest first and a tie in `Timing`'s order, as
+/// "update 14.5 finish 2.2 walk 0.6".
 std::string describeStretches(const FrameSpend& spend);
 
 /// The largest of the stretches `describeStretches` names: where most of the frame went.

@@ -13,18 +13,28 @@ openmw_add_library(
         openmw-rtx-mirror-reading
         openmw-rtx-mirror-cells-read
         openmw-contentstore
+        openmw-rtx-scene
+        openmw-vitals
+        openmw-threads
+        openmw-debug
     PRIVATE_DEPENDS
         openmw-rtx-vulkan
+        openmw-disk
+        openmw-files
+        openmw-common-time
+        openmw-common-vitals
         openmw-crash-notes
         openmw-components
         openmw-crashcatcher
     LINKS
         SDL3::SDL3
     SOURCES
+        framejudge.cpp
         rtxbackend.cpp
         rtxsettings.cpp
         runsetup.cpp
     HEADERS
+        framejudge.hpp
         framereport.hpp
         mirrorknobs.hpp
         rtxbackend.hpp

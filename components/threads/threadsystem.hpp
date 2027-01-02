@@ -1,11 +1,13 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <format>
 #include <limits>
+#include <memory>
 #include <mutex>
 #include <stop_token>
 #include <string_view>
@@ -15,9 +17,17 @@
 #include <vector>
 
 #include <components/common/locking/mutex.hpp>
+#include <components/common/vitals/deed.hpp>
+#include <components/common/vitals/deedlog.hpp>
+#include <components/common/vitals/label.hpp>
+#include <components/common/vitals/lockorder.hpp>
+#include <components/common/vitals/roletallies.hpp>
+#include <components/common/vitals/threadclock.hpp>
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/platform/thread.hpp>
 
 #include "crew.hpp"
+#include "rolefigures.hpp"
 #include "thread.hpp"
 
 namespace Threads {
@@ -45,12 +55,16 @@ inline constexpr std::size_t sAnyAmount = std::numeric_limits<std::size_t>::max(
 
 /// **What every thread is started by** (`docs/architecture.md`, "Threads"): made by a program's `main`, handed down by
 /// constructors, and gone after the last thread. Called from any thread.
+///
+/// **Each of its threads, and the one that made it, notes what it waited for and did** (`Common::ThreadVitals`,
+/// `docs/vitals.md`), and what threads of one name did is counted together.
 class ThreadSystem {
 public:
     /// @param cpus how many CPUs the process may use (`Platform::Process::usableCpuCount`).
-    explicit ThreadSystem(std::size_t cpus);
+    /// @param log where a traced run keeps its deeds, which outlives this.
+    explicit ThreadSystem(std::size_t cpus, Common::DeedLog* log = nullptr);
 
-    /// Asserts that every thread it started has ended.
+    /// On the thread that made it. Asserts that every thread it started has ended.
     ~ThreadSystem();
 
     ThreadSystem(const ThreadSystem&) = delete;
@@ -59,8 +73,8 @@ public:
     /// `work`, handed its `std::stop_token` where it takes one, on a thread named `name`: one that waits most of its
     /// life, and so costs no CPU. What keeps one busy is a crew's.
     template <class Work>
-    Thread start(const std::string_view name, const Priority priority, Work work) {
-        return Thread(spawn(name, priority, std::move(work)));
+    Thread start(const Common::Label name, const Priority priority, Work work) {
+        return Thread(spawn(name.getText(), roleOf(name), priority, std::move(work)));
     }
 
     /// How many hands a crew of `hands` gets for `count` pieces of work, of which none takes more than one: none for
@@ -70,11 +84,14 @@ public:
     /// `work(hand, stop)` on `countHands(hands, count)` threads, all named `name`, each with its own copy of it and its
     /// own number from nought: for work that keeps a CPU busy until it is done.
     template <class Work>
-    Crew startCrew(const std::string_view name, const Hands hands, const std::size_t count, const Work& work) {
+    Crew startCrew(const Common::Label name, const Hands hands, const std::size_t count, const Work& work) {
         std::vector<std::jthread> threads(countHands(hands, count));
+        Role& role = roleOf(name);
         for (std::size_t at = 0; at < threads.size(); ++at) {
             threads[at]
-                = spawn(name, Priority::Normal, [at, work](const std::stop_token& stop) mutable { work(at, stop); });
+                = spawn(name.getText(), role, Priority::Normal, [at, work](const std::stop_token& stop) mutable {
+                      work(at, stop);
+                  });
         }
         return Crew(std::move(threads));
     }
@@ -96,7 +113,7 @@ public:
     ///        What it throws is kept as a body's is, and that hand takes no index.
     template <class Equip, class Body>
     void runInParallel(
-        const std::string_view name,
+        const Common::Label name,
         const std::size_t count,
         const Hands hands,
         const Priority priority,
@@ -119,12 +136,13 @@ public:
             }
         };
 
-        const auto hand = [&next, &keep, &stop, count](Equip ownEquip, Body ownBody) {
+        const auto hand = [&next, &keep, &stop, count, name](Equip ownEquip, Body ownBody) {
             try {
                 // Held for the hand's whole run and read by nothing: what it is for is its life.
                 [[maybe_unused]] const auto held = ownEquip();
 
                 for (std::size_t index = next++; index < count && !stop.stop_requested(); index = next++) {
+                    const Common::WorkScope worked(Common::Doing::Turn, name);
                     try {
                         ownBody(index);
                     } catch (...) {
@@ -138,11 +156,13 @@ public:
 
         {
             const std::size_t taken = countHands(hands, count);
+            const BatchNote noted(name, taken);
 
+            Role& role = roleOf(name);
             std::vector<std::jthread> others;
             others.reserve(taken - 1);
             for (std::size_t at = 1; at < taken; ++at) {
-                others.push_back(spawn(std::format("{} {}", name, at), priority, [&hand, equip, body] {
+                others.push_back(spawn(std::format("{} {}", name.getText(), at), role, priority, [&hand, equip, body] {
                     hand(equip, body);
                 }));
             }
@@ -156,7 +176,59 @@ public:
         }
     }
 
+    /// Where its threads' deeds are kept, in a traced run.
+    const Common::DeedLog* getDeedLog() const { return mLog; }
+
+    /// Every kind of thread there was so far, in the order of their first.
+    void read(std::vector<RoleFigures>& into) const;
+
+    static constexpr std::size_t sRolesMost = 64;
+
 private:
+    struct Role {
+        explicit Role(const Common::Label name)
+            : mName(name) {}
+
+        const Common::Label mName;
+        Common::RoleTallies mTallies;
+        std::atomic<std::uint32_t> mAlive{ 0 };
+        std::atomic<std::uint32_t> mStarted{ 0 };
+        std::atomic<std::int64_t> mRan{ 0 };
+
+        /// Below nought where the system does not say.
+        std::atomic<std::int64_t> mReady{ -1 };
+    };
+
+    /// A batch of `hands`, noted as it ends, by the thread that asked for it.
+    class BatchNote {
+    public:
+        BatchNote(Common::Label name, std::size_t hands);
+        ~BatchNote();
+        BatchNote(const BatchNote&) = delete;
+        BatchNote& operator=(const BatchNote&) = delete;
+
+    private:
+        Common::Label mName;
+        std::size_t mHands;
+        std::chrono::steady_clock::time_point mBegan;
+    };
+
+    /// The role of threads named `name`, made at the first. Past `sRolesMost` all are one.
+    Role& roleOf(Common::Label name);
+
+    /// A thread that notes for its role, from its first line to its last.
+    class Noting {
+    public:
+        Noting(Role& role, const Common::ThreadVitals::Shared& shared);
+        ~Noting();
+        Noting(const Noting&) = delete;
+        Noting& operator=(const Noting&) = delete;
+
+    private:
+        Role& mRole;
+        Common::ThreadVitals mVitals;
+    };
+
     /// A thread counted as running, from before it starts until what it runs is destroyed, which is before its join
     /// returns; and not where the system refused to start it.
     class Running {
@@ -187,9 +259,13 @@ private:
     static void takePriority(Priority priority);
 
     template <class Work>
-    std::jthread spawn(const std::string_view name, const Priority priority, Work work) {
+    std::jthread spawn(const std::string_view name, Role& role, const Priority priority, Work work) {
         return Platform::startThread(
-            name, [running = Running(mRunning), priority, work = std::move(work)](const std::stop_token& stop) mutable {
+            name,
+            [running = Running(mRunning), &role,
+                shared = Common::ThreadVitals::Shared{ .mOrder = mLockOrder, .mLog = mLog }, priority,
+                work = std::move(work)](const std::stop_token& stop) mutable {
+                const Noting noting(role, shared);
                 takePriority(priority);
                 if constexpr (std::is_invocable_v<Work&, const std::stop_token&>) {
                     work(stop);
@@ -202,5 +278,18 @@ private:
 
     const std::size_t mCpus;
     std::atomic<std::size_t> mRunning{ 0 };
+
+    mutable Mutex mRolesMutex{ "kinds of thread" };
+    std::vector<std::unique_ptr<Role>> mRoles;
+
+    /// Of the locks that its threads take, this one's own among them.
+    Common::LockOrder mLockOrder;
+
+    Common::DeedLog* const mLog;
+
+    std::unique_ptr<Common::ThreadClock> mOwnClock;
+
+    /// The thread that made this, which draws the frames: its time is told apart.
+    Common::ThreadVitals mOwn;
 };
 } // namespace Threads

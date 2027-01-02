@@ -1085,7 +1085,8 @@ void CharacterController::handleTextKey(
         // and processing multiple hit keys for a single attack
         if (mReadyToHit) {
             charClass.hit(
-                mPtr, mAttackStrength, mAttackWindUp, attackType, mAttackVictim, mAttackHitPos, mAttackSuccess
+                mPtr, mAttackStrength, mAttackWindUp, attackType, mAttackVictim.ptrOrEmpty(), mAttackHitPos,
+                mAttackSuccess
             );
             mReadyToHit = false;
         }
@@ -1116,18 +1117,18 @@ void CharacterController::handleTextKey(
 
             if (groupname == "attack1" || groupname == "swimattack1") {
                 charClass.hit(
-                    mPtr, mAttackStrength, mAttackWindUp, ESM::Weapon::AT_Chop, mAttackVictim, mAttackHitPos,
-                    mAttackSuccess
+                    mPtr, mAttackStrength, mAttackWindUp, ESM::Weapon::AT_Chop, mAttackVictim.ptrOrEmpty(),
+                    mAttackHitPos, mAttackSuccess
                 );
             } else if (groupname == "attack2" || groupname == "swimattack2") {
                 charClass.hit(
-                    mPtr, mAttackStrength, mAttackWindUp, ESM::Weapon::AT_Slash, mAttackVictim, mAttackHitPos,
-                    mAttackSuccess
+                    mPtr, mAttackStrength, mAttackWindUp, ESM::Weapon::AT_Slash, mAttackVictim.ptrOrEmpty(),
+                    mAttackHitPos, mAttackSuccess
                 );
             } else if (groupname == "attack3" || groupname == "swimattack3") {
                 charClass.hit(
-                    mPtr, mAttackStrength, mAttackWindUp, ESM::Weapon::AT_Thrust, mAttackVictim, mAttackHitPos,
-                    mAttackSuccess
+                    mPtr, mAttackStrength, mAttackWindUp, ESM::Weapon::AT_Thrust, mAttackVictim.ptrOrEmpty(),
+                    mAttackHitPos, mAttackSuccess
                 );
             }
         }
@@ -1240,7 +1241,9 @@ void CharacterController::prepareHit() {
     ESM::WeaponType::Class weapclass = getWeaponType(mWeaponTypeId)->mWeaponClass;
     if (weapclass != ESM::WeaponType::Ranged) {
         if (weapclass != ESM::WeaponType::Thrown) {
-            mAttackSuccess = mPtr.getClass().evaluateHit(mPtr, mAttackVictim, mAttackHitPos);
+            MWWorld::Ptr victim;
+            mAttackSuccess = mPtr.getClass().evaluateHit(mPtr, victim, mAttackHitPos);
+            mAttackVictim = victim.isEmpty() ? MWWorld::SafePtr() : MWWorld::SafePtr(victim);
             if (!mAttackSuccess) {
                 mAttackStrength = 0.f;
             }
@@ -1668,7 +1671,7 @@ bool CharacterController::updateWeaponState() {
                 // Strictly speaking this should probably be done when the attack ends,
                 // but the attack animation might be cancelled in a myriad different ways.
                 mAttackSuccess = false;
-                mAttackVictim = MWWorld::Ptr();
+                mAttackVictim = MWWorld::SafePtr();
                 mAttackHitPos = osg::Vec3f();
 
                 playBlendedAnimation(

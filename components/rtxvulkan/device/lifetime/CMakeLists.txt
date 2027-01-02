@@ -6,6 +6,8 @@ openmw_add_library(
         openmw-threads
         openmw-rtx-vulkan-device-bringup
         openmw-pixels
+    PRIVATE_DEPENDS
+        openmw-common-vitals
     LINKS
         openmw-rtx-vulkan-api
     SOURCES

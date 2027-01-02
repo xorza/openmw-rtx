@@ -24,6 +24,7 @@
 #include <apps/openmw/mwrender/rtx/run/rtxbackend.hpp>
 #include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
 #include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
+#include <apps/rtxtool/hosted/gameflags.hpp>
 #include <apps/rtxtool/hosted/hosted.hpp>
 #include <apps/rtxtool/hosted/worldmap.hpp>
 #include <apps/rtxtool/instruments/drivercache.hpp>
@@ -39,6 +40,7 @@
 #include <apps/rtxtool/model/blockfile.hpp>
 #include <apps/rtxtool/model/exitstatus.hpp>
 #include <apps/rtxtool/model/film.hpp>
+#include <apps/rtxtool/model/frametraces.hpp>
 #include <apps/rtxtool/model/hourdescription.hpp>
 #include <apps/rtxtool/model/linerefused.hpp>
 #include <apps/rtxtool/model/navbuild.hpp>
@@ -51,6 +53,7 @@
 #include <apps/rtxtool/pictures/noise.hpp>
 #include <components/common/language/asserts.hpp>
 #include <components/common/language/result.hpp>
+#include <components/common/vitals/deedlog.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/disk/filesystem.hpp>
@@ -74,6 +77,8 @@
 #include <components/startup/logging.hpp>
 #include <components/threads/threadsystem.hpp>
 #include <components/version/version.hpp>
+#include <components/vitals/board.hpp>
+#include <components/vitals/watch/watch.hpp>
 
 namespace RtxTool {
 namespace {
@@ -724,7 +729,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     const std::string_view command = hasVerb ? argv[1] : "view";
 
     const ToolOptions options
-        = makeOptions(Rtx::sValidationByDefault ? Rtx::ValidationLevel::Sync : Rtx::ValidationLevel::Off);
+        = makeOptions(Rtx::sValidationByDefault ? Rtx::ValidationLevel::Sync : Rtx::ValidationLevel::Off, gameFlags());
 
     // Boost skips the first token as the program name; with a verb, that token is the verb. The parsed line
     // is held because a variables map cannot tell an option somebody wrote from one `openmw.cfg` set or one
@@ -743,6 +748,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     }
 
     Disk::FileSystem disk;
+    Disk::FileSystem gameDisk;
     Files::ConfigurationManager config(disk);
 
     // Before the chain is walked, because this is the directory the engine writes into
@@ -790,7 +796,16 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
         Log(Debug::Info) << "Kept to the " << kept << " logical CPUs of the performance cores";
     }
     // Once the run has the CPUs it is kept to, which are what its hands are counted by.
-    Threads::ThreadSystem threads(Platform::Process::usableCpuCount());
+    Vitals::Board board(Crash::boardRoom());
+    const Startup::LogCounting logCounting(board);
+    std::optional<Common::DeedLog> deeds;
+    if (!read.mBench.mTraces.empty()) {
+        deeds.emplace(FrameTraces::sDeedsMost);
+    }
+    Threads::ThreadSystem threads(Platform::Process::usableCpuCount(), deeds.has_value() ? &*deeds : nullptr);
+    const Vitals::Watch watch(
+        threads, gameDisk, board, *chosen == Verb::Tour ? Vitals::Speaks::Never : Vitals::Speaks::InTheLog
+    );
 
     // **Before any verb makes a device, because the driver reads where its cache is once.**
     // A cache of the shaders this run reads and of nothing else (`DriverCache`).
@@ -804,6 +819,8 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     return sCommands[static_cast<std::size_t>(*chosen)].mRun(
         Command{ .mThreads = threads,
             .mDisk = disk,
+            .mGameDisk = gameDisk,
+            .mBoard = board,
             .mLine = read,
             .mConfig = config,
             .mOwnDirectory = own,

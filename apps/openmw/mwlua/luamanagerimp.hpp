@@ -7,12 +7,14 @@
 
 #include <apps/openmw/mwbase/luamanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
+#include <components/lua/collector.hpp>
 #include <components/lua/color.hpp>
 #include <components/lua/inputactions.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/lua/scripttracker.hpp>
 #include <components/lua/storage.hpp>
 #include <components/lua_ui/resources.hpp>
+#include <components/vitals/figure.hpp>
 
 #include "engineevents.hpp"
 #include "globalscripts.hpp"
@@ -27,6 +29,10 @@ namespace Disk {
 class FileSystem;
 }
 
+namespace Vitals {
+class Board;
+}
+
 namespace Debug {
 class FrameStats;
 }
@@ -39,7 +45,12 @@ namespace MWLua {
 // and the lua world.
 class LuaManager : public MWBase::LuaManager {
 public:
-    LuaManager(Disk::FileSystem& disk, const VFS::Manager* vfs, const std::filesystem::path& libsDir);
+    LuaManager(
+        Disk::FileSystem& disk,
+        Vitals::Board& board,
+        const VFS::Manager* vfs,
+        const std::filesystem::path& libsDir
+    );
     LuaManager(const LuaManager&) = delete;
     ~LuaManager() override;
     LuaManager& operator=(const LuaManager&) = delete;
@@ -63,11 +74,11 @@ public:
     // The parallelism can be turned off in the settings.
     void update();
 
-    // \brief Performs one incremental garbage collection step.
+    // \brief Performs one incremental garbage collection step (`LuaUtil::Collector`).
     //
-    // Returns true if the step finished a collection cycle. Touches the Lua state:
+    // Returns true if there is no more to collect for now. Touches the Lua state:
     // never run concurrently with anything else that does.
-    bool gcStep(std::int32_t steps);
+    bool gcStep(std::int32_t kilobytes) { return mCollector.step(kilobytes); }
 
     // \brief Executes latency-critical and scene graph related Lua logic.
     //
@@ -280,6 +291,8 @@ private:
     Disk::FileSystem& mDisk;
     LuaUtil::ScriptsConfiguration mConfiguration;
     LuaUtil::LuaState mLua;
+    LuaUtil::Collector mCollector{ *mLua.unsafeState() };
+    Vitals::Figure mMemoryFigure;
     LuaUi::ResourceManager mUiResourceManager;
     std::map<std::string, sol::object> mLocalPackages;
     std::map<std::string, sol::object> mPlayerPackages;

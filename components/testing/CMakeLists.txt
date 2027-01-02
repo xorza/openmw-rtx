@@ -20,6 +20,7 @@ openmw_add_library(
     PRIVATE_DEPENDS
         openmw-common-bytes
         openmw-fallback
+        openmw-vitals
     LINKS
         GTest::gmock
         GTest::gtest
@@ -29,6 +30,7 @@ openmw_add_library(
         allocations.cpp
         contentfile.cpp
         fallbackseed.cpp
+        figureof.cpp
         ${platform_source}
     HEADERS
         allocations.hpp
@@ -39,6 +41,7 @@ openmw_add_library(
         death.hpp
         expecterror.hpp
         fakeland.hpp
+        figureof.hpp
         image.hpp
         testplatform.hpp
         util.hpp

@@ -17,7 +17,10 @@
 #include <apps/rtxtool/instruments/resourcecaches.hpp>
 #include <apps/rtxtool/instruments/threadcounters.hpp>
 #include <components/common/time/clock.hpp>
+#include <components/common/vitals/deed.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/disk/filefigures.hpp>
+#include <components/disk/use.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/mirror/cells/contentmemory.hpp>
 #include <components/rtx/mirror/cells/read/readermemory.hpp>
@@ -28,6 +31,7 @@
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
 #include <components/rtx/residency/residency.hpp>
+#include <components/threads/use.hpp>
 
 #include "counters.hpp"
 #include "placefigures.hpp"
@@ -349,10 +353,10 @@ std::string asJson(const std::optional<Platform::Process::MachineStalls>& stalls
     }
     return std::format(
         R"({{"memorySomeSeconds": {}, "memoryFullSeconds": {}, "storageSomeSeconds": {}, )"
-        R"("storageFullSeconds": {}, "swappedInBytes": {}, "swappedOutBytes": {}}})",
+        R"("storageFullSeconds": {}, "cpuSomeSeconds": {}, "swappedInBytes": {}, "swappedOutBytes": {}}})",
         jsonNumber(secondsOf(stalls->mMemorySome), 6), jsonNumber(secondsOf(stalls->mMemoryFull), 6),
         jsonNumber(secondsOf(stalls->mStorageSome), 6), jsonNumber(secondsOf(stalls->mStorageFull), 6),
-        stalls->mSwappedInBytes, stalls->mSwappedOutBytes
+        jsonNumber(secondsOf(stalls->mCpuSome), 6), stalls->mSwappedInBytes, stalls->mSwappedOutBytes
     );
 }
 
@@ -360,10 +364,10 @@ std::string asJson(const std::optional<Platform::Process::MachineStalls>& stalls
 std::string asJson(const PlaceHeld& held) {
     return std::format(
         R"({{"scene": {}, "device": {}, "driver": {}, "content": {}, )"
-        R"("game": {{"loadedCells": {}, "preloadedCells": {}}}, "caches": {}, "host": {}, )"
+        R"("game": {{"loadedCells": {}, "metCells": {}}}, "caches": {}, "host": {}, )"
         R"("machine": {}}})",
         asJson(held.mScene), asJson(held.mDevice), asJson(held.mDriver), asJson(held.mContent), held.mGame.mLoadedCells,
-        held.mGame.mPreloadedCells, asJson(held.mCaches), asJson(held.mHost), asJson(held.mMachine)
+        held.mGame.mMetCells, asJson(held.mCaches), asJson(held.mHost), asJson(held.mMachine)
     );
 }
 
@@ -375,6 +379,58 @@ std::string asJson(const PlacePeak& peak, const std::optional<HostMemory>& host)
         R"({{"residency": {}, "systemReadMs": {}, "hostResidentSinceStart": {}}})", asJson(peak.mResidency),
         jsonNumber(Common::millisecondsOf(peak.mSystemRead), 3),
         host.has_value() ? std::format("{}", host->mMemory.mResidentMost) : std::string("null")
+    );
+}
+
+/// The kinds of thread by name, and what they did by what it was and its name: two members of the place.
+std::string asJson(const Threads::ThreadsUse& use) {
+    std::string text = R"("threads": {)";
+    for (const Threads::KindUse& kind : use.mKinds) {
+        text += std::format(
+            R"({}{}: {{"ours": {}, "alive": {}, "started": {}, "ranMs": {}, "readyMs": {}}})",
+            &kind == use.mKinds.data() ? "" : ", ", jsonString(kind.mName), kind.mIsOurs, kind.mAlive, kind.mStarted,
+            jsonNumber(Common::millisecondsOf(kind.mRan), 3),
+            kind.mReady.has_value() ? jsonNumber(Common::millisecondsOf(*kind.mReady), 3) : std::string("null")
+        );
+    }
+    text += R"(}, "deeds": [)";
+    for (const Threads::DeedUse& deed : use.mDeeds) {
+        text += std::format(
+            R"({}{{"what": "{}", "name": {}, "count": {}, "bytes": {}, "sumMs": {}, "medianMs": {}, "p99Ms": {}, )"
+            R"("worstMs": {}}})",
+            &deed == use.mDeeds.data() ? "" : ", ", Common::nameOf(deed.mDoing), jsonString(deed.mLabel.getText()),
+            deed.mCount, deed.mBytes, jsonNumber(Common::millisecondsOf(deed.mSum), 4),
+            jsonNumber(Common::millisecondsOf(deed.mMedian), 4), jsonNumber(Common::millisecondsOf(deed.mP99), 4),
+            jsonNumber(Common::millisecondsOf(deed.mLongest), 4)
+        );
+    }
+    return text + "]";
+}
+
+std::string asJson(const Disk::FileFigures& file) {
+    return std::format(
+        R"("size": {}, "opens": {}, "reads": {}, "readBytes": {}, "driveBytes": {}, "writtenBytes": {}, "failures": {})",
+        file.mSize, file.mOpens, file.mReads, file.mReadBytes, file.mDriveBytes, file.mWrittenBytes, file.mFailures
+    );
+}
+
+std::string asJson(const std::vector<Disk::FileUse>& files) {
+    std::string text = "[";
+    for (const Disk::FileUse& file : files) {
+        text += std::format(
+            R"({}{{"name": {}, {}}})", &file == files.data() ? "" : ", ", jsonString(file.mName), asJson(file.mFigures)
+        );
+    }
+    return text + "]";
+}
+
+/// All the files together, and those read, opened again and refused the most.
+std::string asJson(const Disk::DiskUse& use) {
+    return std::format(
+        R"("disk": {{"files": {}, {}, "notThere": {}, "refused": {}, "openNow": {}, "openMost": {}, )"
+        R"("mostRead": {}, "openedAgain": {}, "mostRefused": {}}})",
+        use.mFiles, asJson(use.mAll), use.mNotThere, use.mFailures, use.mOpenNow, use.mOpenMost, asJson(use.mMostRead),
+        asJson(use.mOpenedAgain), asJson(use.mRefused)
     );
 }
 
@@ -479,7 +535,8 @@ std::string recordPlaceLine(const BenchPlace& place, const Counters& spent) {
     }
 
     file << "}, \"clock\": " << asJson(place.mClock) << ", \"card\": " << asJson(place.mCard)
-         << ", \"thread\": " << asJson(place.mThread) << "}}\n";
+         << ", \"thread\": " << asJson(place.mThread) << ", " << asJson(place.mThreads) << ", " << asJson(place.mDisk)
+         << "}}\n";
     return std::move(file).str();
 }
 } // namespace RtxTool

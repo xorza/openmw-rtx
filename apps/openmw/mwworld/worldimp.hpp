@@ -34,6 +34,10 @@ namespace Threads {
 class ThreadSystem;
 }
 
+namespace Vitals {
+class Board;
+}
+
 namespace osg {
 class Group;
 }
@@ -87,6 +91,7 @@ class ProjectileManager;
 class World final : public MWBase::World {
 private:
     Threads::ThreadSystem& mThreads;
+    Vitals::Board& mBoard;
     Disk::FileSystem& mDisk;
     Resource::ResourceSystem* mResourceSystem;
 
@@ -145,7 +150,7 @@ private:
 
     float mSpellPreloadTimer = 0.f;
 
-    std::map<MWWorld::Ptr, MWWorld::DoorState> mDoorStates;
+    std::map<ESM::RefNum, MWWorld::DoorState> mDoorStates;
     ///< only holds doors that are currently moving. 1 = opening, 2 = closing
 
     std::uint32_t mRandomSeed{};
@@ -249,6 +254,7 @@ public:
     World(
         Threads::ThreadSystem& threads,
         Disk::FileSystem& disk,
+        Vitals::Board& board,
         LoadedContent& content,
         Resource::ResourceSystem* resourceSystem,
         std::int32_t activationDistanceOverride,
@@ -284,7 +290,7 @@ public:
     std::size_t countSavedGameRecords() const override;
     std::size_t countSavedGameCells() const override;
 
-    void write(ESM::ESMWriter& writer, Loading::Listener& progress) const override;
+    void write(ESM::ESMWriter& writer, Loading::Listener& progress) override;
 
     void readRecord(ESM::ESMReader& reader, std::uint32_t type) override;
 

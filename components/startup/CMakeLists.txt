@@ -5,8 +5,10 @@ openmw_add_library(
     DEPENDS
         openmw-debug
         openmw-threads
+        openmw-vitals
     PRIVATE_DEPENDS
         openmw-common-locking
+        openmw-common-vitals
         openmw-common-language
         openmw-common-text
         openmw-crashcatcher
@@ -16,7 +18,9 @@ openmw_add_library(
     PRIVATE_LINKS
         SDL3::SDL3
     SOURCES
+        logcounter.cpp
         logging.cpp
     HEADERS
+        logcounter.hpp
         logging.hpp
 )

@@ -105,6 +105,12 @@ public:
     /// A cache destroyed `bytes` it had let go of, apart from `destroyEvicted`: an entry its remover dropped.
     void noteDestroyed(std::uint64_t bytes) { mDestroyed.fetch_add(bytes, std::memory_order_relaxed); }
 
+    /// A cache loaded an entry again that the budget had it let go.
+    void noteReloaded() { mReloaded.fetch_add(1, std::memory_order_relaxed); }
+
+    /// How many entries were loaded again, of every cache: what too small a budget costs.
+    std::uint64_t getReloaded() const { return mReloaded.load(std::memory_order_relaxed); }
+
     /// What the caches destroyed and took in since the last ask.
     CacheFlows takeFlows();
 
@@ -183,6 +189,7 @@ private:
     std::atomic<std::uint64_t> mClaim = 0;
     std::atomic<std::uint64_t> mInserted = 0;
     std::atomic<std::uint64_t> mDestroyed = 0;
+    std::atomic<std::uint64_t> mReloaded = 0;
 
     /// **Two locks, so that no insertion waits on a destruction.** `mEvicting` is held by the one thread that
     /// looks for room, which an insertion only tries; `mMembersMutex` is held shared by a look and by the

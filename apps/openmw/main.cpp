@@ -18,6 +18,8 @@
 #include <components/startup/logging.hpp>
 #include <components/threads/threadsystem.hpp>
 #include <components/version/version.hpp>
+#include <components/vitals/board.hpp>
+#include <components/vitals/watch/watch.hpp>
 
 #include "engine.hpp"
 #include "entry.hpp"
@@ -194,11 +196,14 @@ std::int32_t runApplication(std::int32_t argc, char* argv[]) {
     Platform::init();
 
     osg::setNotifyHandler(new OSGLogHandler());
+    Vitals::Board board(Crash::boardRoom());
+    const Startup::LogCounting logCounting(board);
     Threads::ThreadSystem threads(Platform::Process::usableCpuCount());
     Disk::FileSystem disk;
+    const Vitals::Watch watch(threads, disk, board, Vitals::Speaks::InTheLog);
     Files::ConfigurationManager cfgMgr(disk);
     MWRender::PlayedHost host(cfgMgr);
-    std::unique_ptr<OMW::Engine> engine = std::make_unique<OMW::Engine>(cfgMgr, threads, disk);
+    std::unique_ptr<OMW::Engine> engine = std::make_unique<OMW::Engine>(cfgMgr, threads, disk, board);
     engine->setHost(host);
 
     if (parseOptions(argc, argv, *engine, disk, cfgMgr)) {

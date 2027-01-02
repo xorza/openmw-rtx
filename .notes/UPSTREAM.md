@@ -29,6 +29,29 @@ resolves by keeping the seam.
   shader loads by name and draws nothing where the renderer has no chain.
 - `WeatherManager` settles a `MWRender::SkyState` that both renderers read, in place of setting the rasterizer's sky.
 
+## How the game is doing
+
+- **`main` makes the `Vitals::Board` and the constructors pass it on** (`docs/vitals.md`), as they do the threads:
+  `OMW::Engine`, `Resource::ResourceSystem`, `MWWorld::World`, `MWPhysics::PhysicsSystem`, `MWLua::LuaManager`,
+  `LuaUtil::LuaState`, `MWScript::ScriptManager` and `MWState::StateManager` take it. Cost: a conflict where upstream
+  changes one of those calls.
+- A script's failure is raised by its name where it is caught. The Lua handlers of a frame and of an event logged for
+  themselves, and go through `ScriptsContainer::printError` now, so their log lines read `failed: ` and not `failed. `.
+- `PhysicsTaskScheduler::applyQueuedMovements` returns how many steps were due and taken, which only its log knew.
+- The stages of a frame report through `Debug::FrameStats` as upstream's do, and `OMW::StageFigures` stands in place of
+  the class that wrote to OpenSceneGraph's statistics alone. It still hands them on while the overlay is shown.
+- The log counts each line into the board beside its listener (`Startup::LogCounting`).
+- `SceneUtil::WorkQueue` keeps when each item was asked for and notes how long it lay there, and its work and the
+  physics's are noted as turns: a cell that comes late lay in that queue.
+
+## Lua's garbage
+
+- **The scripts' garbage is collected by steps alone, beside the frame and not within an update** (`LuaUtil::Collector`).
+  Upstream's steps left Lua to go on collecting at the next allocation, and the frame waits for the update: at a cell
+  crossing three quarters of a 19 ms wait was that. A step now puts Lua's own collecting off until the heap has doubled,
+  a cycle begins once it grew by a quarter, and `Worker` goes on from the update's end, while the frame is drawn. Cost:
+  the heap may stand at twice what is kept, Lua's own default.
+
 ## Who starts a thread
 
 - **`main` makes the `Threads::ThreadSystem` and the constructors pass it on** (`docs/architecture.md`, "Threads"):
@@ -57,7 +80,8 @@ resolves by keeping the seam.
   it for an empty one.
 - **The Lua storage, the shader settings and the console's history are written whole, and not at all over a file that
   would not be read.** A shader settings file that is not there is no longer made by asking for it. The history's file is
-  read and cut down in `mwgui/consolehistory.cpp`, where a test reaches it.
+  read and cut down in `mwgui/consolehistory.cpp`, where a test reaches it. Lua storage whose folder could not be
+  synced says that it was saved.
 - **What upstream wrote through a stream is made in memory and written at once**: screenshots, the exported scene, the
   fonts' pictures. One that fails leaves no cut file.
 - `Version::checkResourcesVersion` judges the version file's text, which the engine reads.
@@ -136,6 +160,9 @@ Accessors, stamps and hooks on state upstream already keeps:
   `removeFromCache`, so the preparation lets a model go with the last job that reads it.
 - `components/settings`, the launcher and the settings window name the upscaler's choice and mode out of
   `components/upscaling`, a library that links nothing back.
+- **A chunk's positions are filled without its normals** (`Terrain::Storage::fillPositions`, which `fillVertexBuffers`
+  starts with). A ray cast's ground needs no more, and the normals along a cell's border read the neighbours' land
+  records from the disk, on the frame's thread as the cell stood.
 - Both grounds agree on the terrain's height, solved in double. `Platform::init` tunes the heap too.
   `components/platform/filestdio.cpp`, for a system the fork does not build for, is deleted.
 
@@ -202,6 +229,27 @@ Accessors, stamps and hooks on state upstream already keeps:
   screen at `update`, as it reports before there is one. The windows are handed the store once it is whole, and a
   translation that asks for a game setting sooner is refused and logged.
 - `Engine::load` logs how long each job took.
+
+## A cell's references come and go
+
+`docs/memory.md` says how. Upstream kept every cell it had loaded until the game ended.
+
+- `CellStore` keeps its references in one part that is there or not, in place of its three states, and loads them when
+  asked. `WorldModel`'s and `Scene`'s lookups lose `forceLoad`, and `hasId`, `preload` and the list of ids go: what the
+  content puts in a cell is asked of `ESM::CellReferences`.
+- A cell's merged list holds the deleted objects too, and who asks for the others leaves them out. It held them or not by
+  who asked first, so the unload of a cell, which asks for them, could miss what Lua was moving away.
+- `PtrRegistry` remembers the cell of an object that was let go, so `WorldModel::getPtr` loads and is not const any
+  more; neither is `World::write`. An emptied reference no longer takes the number of what was picked up from it.
+- `World::rest` and `World::rechargeItems` go through `WorldModel`, which counts the time for the cells not loaded.
+- A global script, a projectile, a moving door, who steps back from one, the console and an attack in progress keep
+  their object's number and not a `Ptr`, and a sound holds the cell of its object.
+  `GlobalScripts::updatePtrs` and `updateConsoleObjectPtr`, which kept those up to date, are gone.
+- `LocalScripts` knows which cells run and lists no script of another. Lua's teleport listed one in any cell, which ran
+  there and was listed twice once the cell loaded. An actor that walks into the next cell takes the scripts of what it
+  carries along even where it has none of its own, or they ended with the cell it came from.
+- `LuaManager::gameLoaded` forgets how the save numbered its content files and scripts, which would be applied to cells
+  read back later. A reload of the scripts lists the objects before it runs any.
 
 ## The navigator
 
@@ -347,7 +395,7 @@ The world:
 
 - A pathgrid's edge to a point that is not there is left out at load, as the game read past its points.
 - **A script's reference lookup walked every reference of every loaded cell**, frames of up to 1.9 s on the handheld
-  (`docs/research/2026-11-17-longest-frames.md`). A `CellStore` keeps its ids' hashes sorted and asks them first.
+  (`docs/research/2026-11-17-longest-frames.md`). A loaded `CellStore` keeps its ids' hashes sorted and asks them first.
 - A reference whose number names a master its plugin does not list is left out at load (`adjustRefNum`), as it was taken
   for the plugin's own.
 - Standing a reference on the ground, or a strike on the water, rounded its place to floats.
@@ -355,7 +403,19 @@ The world:
 - `GetMasserPhase` and `GetSecundaPhase` read a new moon until the sky dome existed.
 - The void reset measured against a point every interior lowered and no moved object changed (`MWWorld::LowestPoints`),
   and `PhysicsSystem::updateScale` scales at once.
-- The preloader missed an unmet NPC's worn parts and the creatures a levelled list may spawn.
+- The preloader missed what an actor the game never met may wear or hold, and the creatures a levelled list may spawn.
+  `MWMechanics::appendCandidates`, split out of `getLevelledItem`, says what a list may draw,
+  and `getModelsToPreload` fills `MWWorld::ModelsToPreload`, whose sheathed items the worker finds the `_sh` models of.
+- The first enchanted thing to enter a cell loaded the glow's 32 sheets on the frame's thread, as no model names them.
+  `RenderingManager::preloadCommonAssets` loads them with the rest.
+- SDL's own driver for the Steam Deck's controls is off (`Engine::Engine`), as it waits for the controller on the
+  frame's thread. The kernel's driver, or Steam's virtual pad, serves them.
+- Physics says whether what a step costs was measured (`BudgetMeasurement::isMeasured`), as the guess a teleport leaves
+  allows one step and is no sign of falling behind.
+- A spell's preload left out the default static of an effect that names none, the area's of a bolt with no area, and all
+  of an enchanted item an actor picks. `MWMechanics::getEffectStatics` says what an effect shows, to its casts and to
+  `World::preloadEffects` alike. The statics the engine names itself (`MWMechanics::getEngineStatics`) and
+  every effect's icon load with the common assets.
 - An object a script placed got physics and no place in the navmesh.
 - A sky that ended while it rained or snowed was never freed, held in a cycle by `UnderwaterSwitchCallback`.
 - `getFieldOfView` returned the override's flag, 1°, wherever a field of view was overridden. The local map's view is

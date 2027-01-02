@@ -26,6 +26,8 @@
 #include <snapshot/thread_snapshot.h>
 #include <util/misc/uuid.h>
 
+#include <components/common/language/cstringview.hpp>
+#include <components/common/vitals/threadstand.hpp>
 #include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
@@ -33,6 +35,8 @@
 
 #include "crashmonitorlog.hpp"
 #include "crashpadmonitorsystem.hpp"
+#include "crashstands.hpp"
+#include "crashvitals.hpp"
 
 namespace Crash {
 namespace {
@@ -118,10 +122,23 @@ const crashpad::CPUContext* contextOf(const crashpad::ProcessSnapshot& snapshot,
     return nullptr;
 }
 
+/// A table that travels as the annotation `name` of the module that holds it, which is this executable, or empty.
+/// Copied, as a module answers its annotations by value.
+std::vector<std::uint8_t> tableOf(const crashpad::ProcessSnapshot& process, const CStringView name) {
+    for (const crashpad::ModuleSnapshot* module : process.Modules()) {
+        for (crashpad::AnnotationSnapshot& annotation : module->AnnotationObjects()) {
+            if (annotation.name == name) {
+                return std::move(annotation.value);
+            }
+        }
+    }
+    return {};
+}
+
 class TextStream final : public crashpad::MinidumpUserExtensionStreamDataSource {
 public:
-    explicit TextStream(std::string text)
-        : MinidumpUserExtensionStreamDataSource(sSummaryStream)
+    TextStream(const std::uint32_t type, std::string text)
+        : MinidumpUserExtensionStreamDataSource(type)
         , mText(std::move(text)) {}
 
     std::size_t StreamDataSize() override { return mText.size(); }
@@ -134,6 +151,24 @@ private:
     std::string mText;
 };
 } // namespace
+
+std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> makeTextStream(
+    const std::uint32_t type,
+    std::string text
+) {
+    return std::make_unique<TextStream>(type, std::move(text));
+}
+
+std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> HistorySource::ProduceStreamData(
+    crashpad::ProcessSnapshot*
+) {
+    try {
+        std::string history = describeVitalsHistory(mPage);
+        return history.empty() ? nullptr : makeTextStream(sHistoryStream, std::move(history));
+    } catch (const std::exception&) {
+        return nullptr;
+    }
+}
 
 void SessionReports::add(const crashpad::UUID& id, const ReportKind kind) {
     const std::scoped_lock lock(mMutex);
@@ -205,7 +240,7 @@ std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> SummarySource::
             LastReport{ .mTitle = std::string(unsummarised), .mSummary = { std::string(unsummarised) } }
         );
     }
-    return std::make_unique<TextStream>(std::move(text));
+    return makeTextStream(sSummaryStream, std::move(text));
 }
 
 std::string SummarySource::describe(
@@ -228,17 +263,12 @@ std::string SummarySource::describe(
         facts.mFrames = std::atomic_ref(page->mFrames).load();
     }
 
-    // The table travels as an annotation of the module that holds it, which is this executable.
-    // Copied, as a module answers its annotations by value.
-    std::vector<std::uint8_t> table;
-    for (const crashpad::ModuleSnapshot* module : process.Modules()) {
-        for (crashpad::AnnotationSnapshot& annotation : module->AnnotationObjects()) {
-            if (annotation.name == sNotesAnnotation) {
-                table = std::move(annotation.value);
-            }
-        }
+    const std::vector<std::uint8_t> notes = tableOf(process, sNotesAnnotation);
+    readNotes(std::as_bytes(std::span(notes)), thread, facts.mNotes);
+    if (facts.mKind == ReportKind::Hang) {
+        const std::vector<std::uint8_t> stands = tableOf(process, Common::sStandsAnnotation);
+        facts.mStands = describeStands(std::as_bytes(std::span(stands)), thread, std::chrono::steady_clock::now());
     }
-    readNotes(std::as_bytes(std::span(table)), thread, facts.mNotes);
 
     timeval started{};
     timeval taken{};
@@ -264,6 +294,7 @@ std::string SummarySource::describe(
         }
     }
 
+    facts.mVitals = describeVitals(mParts.mPage);
     facts.mDump = dump;
 
     std::vector<std::string> lines;

@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <utility>
+#include <vector>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwworld/class.hpp>
@@ -16,14 +17,37 @@
 
 namespace MWMechanics {
 
+void appendCandidates(
+    const ESM::LevelledListBase& list,
+    bool creature,
+    std::int32_t level,
+    std::vector<ESM::RefId>& candidates
+) {
+    std::int32_t highestLevel = 0;
+    for (const auto& levelledItem : list.mList) {
+        if (std::cmp_greater(levelledItem.mLevel, highestLevel) && std::cmp_less_equal(levelledItem.mLevel, level)) {
+            highestLevel = levelledItem.mLevel;
+        }
+    }
+
+    // For levelled creatures, the flags are swapped. This file format just makes so much sense.
+    const std::int32_t flag = creature ? static_cast<std::int32_t>(ESM::CreatureLevList::AllLevels)
+                                       : static_cast<std::int32_t>(ESM::ItemLevList::AllLevels);
+    const bool allLevels = (list.mFlags & flag) != 0;
+    for (const auto& levelledItem : list.mList) {
+        if (std::cmp_greater_equal(level, levelledItem.mLevel)
+            && (allLevels || std::cmp_equal(levelledItem.mLevel, highestLevel))) {
+            candidates.push_back(levelledItem.mId);
+        }
+    }
+}
+
 ESM::RefId getLevelledItem(
     const ESM::LevelledListBase* levItem,
     bool creature,
     Common::Rng::Generator& prng,
     std::optional<std::int32_t> level
 ) {
-    const std::vector<ESM::LevelledListBase::LevelItem>& items = levItem->mList;
-
     std::int32_t playerLevel = 0;
     if (level.has_value()) {
         playerLevel = *level;
@@ -37,31 +61,12 @@ ESM::RefId getLevelledItem(
         return ESM::RefId();
     }
 
-    std::vector<const ESM::RefId*> candidates;
-    std::int32_t highestLevel = 0;
-    for (const auto& levelledItem : items) {
-        if (std::cmp_greater(levelledItem.mLevel, highestLevel)
-            && std::cmp_less_equal(levelledItem.mLevel, playerLevel)) {
-            highestLevel = levelledItem.mLevel;
-        }
-    }
-
-    // For levelled creatures, the flags are swapped. This file format just makes so much sense.
-    bool allLevels = (levItem->mFlags & ESM::ItemLevList::AllLevels) != 0;
-    if (creature) {
-        allLevels = levItem->mFlags & ESM::CreatureLevList::AllLevels;
-    }
-
-    for (const auto& levelledItem : items) {
-        if (std::cmp_greater_equal(playerLevel, levelledItem.mLevel)
-            && (allLevels || std::cmp_equal(levelledItem.mLevel, highestLevel))) {
-            candidates.push_back(&levelledItem.mId);
-        }
-    }
+    std::vector<ESM::RefId> candidates;
+    appendCandidates(*levItem, creature, playerLevel, candidates);
     if (candidates.empty()) {
         return ESM::RefId();
     }
-    const ESM::RefId& item = *candidates[Common::Rng::rollDice(candidates.size(), prng)];
+    const ESM::RefId& item = candidates[Common::Rng::rollDice(candidates.size(), prng)];
 
     // Vanilla doesn't fail on nonexistent items in levelled lists
     if (!MWBase::Environment::get().getESMStore()->find(item)) {

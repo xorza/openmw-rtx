@@ -22,6 +22,7 @@
 #include <apps/openmw/mwrender/rtx/rtxrenderer.hpp>
 #include <apps/openmw/mwrender/rtx/rtxstart.hpp>
 #include <apps/openmw/mwworld/datetimemanager.hpp>
+#include <apps/rtxtool/model/exitstatus.hpp>
 #include <apps/rtxtool/model/finding.hpp>
 #include <apps/rtxtool/model/placefigures.hpp>
 #include <apps/rtxtool/model/placereport.hpp>
@@ -36,17 +37,43 @@
 #include <components/platform/process.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/startup/logging.hpp>
+#include <components/threads/threadsystem.hpp>
+#include <components/vitals/board.hpp>
+#include <components/vitals/watch/useflags.hpp>
 
 namespace RtxTool {
-Session::Session(Threads::ThreadSystem& threads, Disk::FileSystem& disk, SessionRequest request)
+namespace {
+/// What a frame of the run is slow at: a tour's budget is its step, and any other run's is a played game's.
+std::chrono::nanoseconds slowFor(const SessionRequest& request) {
+    return request.mWatching.has_value()
+        ? std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::duration<float>(worldStep(request.mStep)))
+        : MWRender::FrameJudge::sSlowPlayed;
+}
+} // namespace
+
+Session::Session(
+    Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
+    const Disk::FileSystem& gameDisk,
+    Vitals::Board& board,
+    SessionRequest request
+)
     : mRequest(std::move(request))
+    , mBoard(board)
+    , mJudge(threads, gameDisk, board, slowFor(mRequest))
     , mInstalled{ .mSetup = mRequest.rendererSetup(), .mRun = *this }
+    , mDisk(disk)
+    , mGameDisk(gameDisk)
     , mRecord(threads, disk)
     , mHome(threads, disk, mRequest.mKeys, mRequest.mHomePictures)
-    , mMeasurer(threads, disk, mRequest, mRecord)
+    , mMeasurer(threads, disk, gameDisk, mRequest, mRecord)
     , mWriter(disk) {
     if (!mRequest.mAgainst.empty()) {
         mRecord.readReference(mRequest.mAgainst);
+    }
+    if (!mRequest.mTraces.empty()) {
+        assert(threads.getDeedLog() != nullptr && "a traced run whose threads keep no log");
+        mTraces.emplace(*threads.getDeedLog());
     }
 
     mRecord.begin(
@@ -58,14 +85,13 @@ Session::Session(Threads::ThreadSystem& threads, Disk::FileSystem& disk, Session
         mRecord.expect(mRequest.mStops, mRequest);
     }
     if (mRequest.mWatching.has_value()) {
-        mWatch.emplace(worldStep(mRequest.mStep), mRequest.mWatching->mPaced, mRequest.mWatching->mExpected);
+        mWatch.emplace(mRequest.mWatching->mPaced, mRequest.mWatching->mExpected);
     }
 }
 
-Session::~Session() {
-    if (mListening) {
-        Startup::setLogListener({});
-    }
+void Session::takeRaised(FindingPlaces& places) {
+    mBoard.takeRaised(mRaised);
+    mWatch->take(mRaised, places);
 }
 
 std::unique_ptr<MWRender::Renderer> Session::createRenderer(const MWRender::RendererSpec& spec) {
@@ -145,7 +171,15 @@ void Session::endedEarly() {
 }
 
 SessionResult Session::conclude() {
-    return mRecord.conclude(mNote.getLeft());
+    SessionResult result = mRecord.conclude(mNote.getLeft());
+    if (mTraces.has_value()) {
+        if (const Result<void, std::string> written = mTraces->write(mDisk, mRequest.mTraces, mGameDisk);
+            !written.isOk()) {
+            Log(Debug::Error) << "The traces are not all written: " << written.error();
+            result.mExitStatus = worseOf(result.mExitStatus, ExitStatus::Failed);
+        }
+    }
+    return result;
 }
 
 bool Session::watchesWindow() const {
@@ -175,7 +209,7 @@ std::string_view Session::describeTitle() {
 
 void Session::writeSoFar(const Stop& stop) {
     const SessionRequest::Watching& watching = *mRequest.mWatching;
-    mWatch->drainLog();
+    takeRaised(mNoPlaces);
     std::string text = describeFindings(mWatch->getTable()) + mWatch->getLongest().describe();
     text += std::format("\nflown through {}, stop {} of {}\n", stop.mPlace.mName, mSequence.getAt() + 1, mStops.size());
     mRecord.writeBeside(watching.mFindings, std::move(text));
@@ -187,7 +221,7 @@ void Session::noteFindings() {
     if (!mWatch.has_value()) {
         return;
     }
-    mWatch->drainLog();
+    takeRaised(mNoPlaces);
     const FindingTable& table = mWatch->getTable();
     mRecord.note(describeFindings(table));
     mRecord.count(countFindings(table));
@@ -237,13 +271,9 @@ void Session::beginStop() {
             return;
         }
 
-        // **The log heard from where the world stands**, in place of the debug window's listener, which a run
-        // nobody plays never shows: what the start said before is the start's and stands at no place.
+        // **Heard from where the world stands**: what the start raised before is the start's and stands at no place.
         if (mWatch.has_value()) {
-            Startup::setLogListener([this](const Debug::Level level, std::string_view, const std::string_view text) {
-                mWatch->getLog().hear(level, text);
-            });
-            mListening = true;
+            mBoard.takeRaised(mRaised);
         }
     }
 
@@ -530,8 +560,16 @@ void Session::frame(const MWRender::FrameContext& context, const MWRender::Frame
 
     // The watch after the measurer, which closes the span the frame before worked in: a hitch is read there.
     const Measurer::Verdict verdict = mMeasurer.frame(stop, context, report, *mReading, mCamera.hasArrived());
+    mJudge.judge(
+        report, mMeasurer.getMeasuredSpan().has_value() ? MWRender::Judges::Everything : MWRender::Judges::ContentAlone
+    );
+    if (const std::optional<ClosedSpan>& measured = mMeasurer.getMeasuredSpan();
+        mTraces.has_value() && measured.has_value()) {
+        mTraces->frame(stop.mPlace.mName, measured->mSpend.seen(), report.mArrived);
+    }
     if (mWatch.has_value()) {
         mWatch->frame(mWorldWatch.frameOf(context, report, mMeasurer.getMeasuredSpan()), mWorldWatch);
+        takeRaised(mWorldWatch);
     }
 
     switch (verdict) {
@@ -589,11 +627,17 @@ void Session::endStop(const Stop& stop, const MWRender::FrameContext& context, c
                      << describeCounted(
                             "  it spent", mRecord.spentAt(mRecord.getPlaces().size() - 1), ended.mHeld.mCaches
                         )
+                     << describeThreads(ended.mThreads) << describeDisk(ended.mDisk)
                      << std::format(
                             "  the system's memory read in {:.2f} ms at the most, and the stop's end in {:.2f}",
                             Common::millisecondsOf(ended.mPeak.mSystemRead), ended.mSampleMs
                         );
+    if (mTraces.has_value()) {
+        mTraces->endStop();
+    }
+    Vitals::raiseUse(mBoard, ended.mThreads, ended.mDisk);
     if (mWatch.has_value()) {
+        takeRaised(mWorldWatch);
         mWatch->endLeg(stop, mRecord.getPlaces().back(), mRecord.takeFailedChecks(), mWorldWatch);
         writeSoFar(stop);
     }

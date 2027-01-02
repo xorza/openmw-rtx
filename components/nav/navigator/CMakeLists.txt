@@ -10,8 +10,10 @@ openmw_add_library(
         openmw-nav-store
         openmw-nav-mesh
         openmw-threads
+        openmw-vitals
         openmw-contentstore
     PRIVATE_DEPENDS
+        openmw-common-vitals
         openmw-common-language
         openmw-nav-graph
         openmw-debug

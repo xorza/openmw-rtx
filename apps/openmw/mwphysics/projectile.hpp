@@ -42,7 +42,6 @@ public:
 
     MWWorld::Ptr getTarget() const;
 
-    MWWorld::Ptr getCaster() const;
     void setCaster(const MWWorld::Ptr& caster);
 
     const btCollisionObject* getCasterCollisionObject() const { return mCasterColObj; }
@@ -66,7 +65,6 @@ private:
 
     bool mHitWater = false;
     std::atomic<bool> mActive;
-    MWWorld::Ptr mCaster;
     const btCollisionObject* mCasterColObj{};
     const btCollisionObject* mHitTarget = nullptr;
     btVector3 mHitPosition;

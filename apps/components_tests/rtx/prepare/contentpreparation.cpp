@@ -48,6 +48,7 @@
 #include <components/testing/util.hpp>
 #include <components/threads/jobprogress.hpp>
 #include <components/threads/threadsystem.hpp>
+#include <components/vitals/board.hpp>
 
 namespace Rtx {
 namespace {
@@ -533,7 +534,8 @@ TEST(RtxContentPreparationTest, aChainNotAdmittedIsOwedAtTheNextStart) {
     ContentStore::Store store(threads, disk, folder, sContentStorePolicy);
     TwoModels content;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-    Resource::MemoryArbiter memory(budget, Resource::SystemSampler::Sources{});
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::MemoryArbiter memory(board, budget, Resource::SystemSampler::Sources{});
     const PreparationSetup setup{ .mThreads = threads,
         .mDisk = disk,
         .mContent = content,

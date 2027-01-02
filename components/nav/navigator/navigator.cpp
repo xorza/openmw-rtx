@@ -7,6 +7,8 @@
 
 #include <glm/vec2.hpp>
 
+#include <components/common/vitals/deed.hpp>
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/nav/graph/graphtile.hpp>
@@ -19,6 +21,8 @@
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/voxelfield.hpp>
 #include <components/threads/threadsystem.hpp>
+#include <components/vitals/board.hpp>
+#include <components/vitals/limit.hpp>
 
 namespace Nav {
 namespace {
@@ -43,6 +47,7 @@ constexpr SizeMask getBit(const std::size_t walker) {
 
 Navigator::Navigator(
     Threads::ThreadSystem& threads,
+    Vitals::Board& board,
     const Settings& settings,
     TileStore* const store,
     Resource::CacheBudget& budget,
@@ -59,7 +64,17 @@ Navigator::Navigator(
               .mUpdateInterval = settings.mMinUpdateInterval,
           }
       )
+    , mLateFigure(board.addFigure("navigation tiles late", Vitals::Unit::Number, Vitals::Kind::Level))
     , mArea{ .mReach = mReach } {
+    board.addLimit(
+        {
+            .mFigure = mLateFigure,
+            .mSide = Vitals::Limit::Side::Over,
+            .mBound = 0.0,
+            .mFor = std::chrono::seconds(5),
+            .mFlag = &sPathsLate,
+        }
+    );
     if (!mSettings.mEnabled) {
         return;
     }
@@ -130,6 +145,7 @@ void Navigator::update(SceneEdit& edit, const osg::Vec3f& player) {
         mLacksTiles = false;
     }
     mRequiredMost = 0;
+    mLateFigure.set(static_cast<double>(mSchedule.countRequired()));
     mHasWork.notifyAll();
 }
 
@@ -286,6 +302,7 @@ SizeMask Navigator::getSizes() const {
 void Navigator::postTiles(const TileRange& tiles, const bool unknownAlone) {
     const SizeMask sizes = getSizes();
     const TileRange range = getIntersection(tiles, mArea.getRange());
+    const TimePoint now = std::chrono::steady_clock::now();
     for (std::int32_t x = range.mBegin.x(); x < range.mEnd.x(); ++x) {
         for (std::int32_t y = range.mBegin.y(); y < range.mEnd.y(); ++y) {
             const TilePosition tile(x, y);
@@ -295,7 +312,7 @@ void Navigator::postTiles(const TileRange& tiles, const bool unknownAlone) {
             const SizeMask asked = unknownAlone ? findLacking(tile, TileState::Unknown) : sizes;
             if (asked != 0) {
                 // One known to be empty that has changed is waited for as well: ground may have come to it.
-                mSchedule.post(tile, asked, asked & findLacking(tile, TileState::Empty));
+                mSchedule.post(tile, asked, asked & findLacking(tile, TileState::Empty), now);
             }
         }
     }
@@ -330,10 +347,15 @@ void Navigator::run() noexcept {
                 }
             }
             lock.unlock();
-            makeTile(work);
+            Common::noteTaken("tiles", job->mAsked);
+            {
+                const Common::WorkScope worked(Common::Doing::Turn, "tile");
+                makeTile(work);
+            }
             work.mTargets.clear();
             lock.lock();
             mSchedule.finish(*job, findLacking(job->mTile, TileState::Empty));
+            mLateFigure.set(static_cast<double>(mSchedule.countRequired()));
             mHasEnded.notifyAll();
         } else if (!mLeavings.empty()) {
             leavings.swap(mLeavings);

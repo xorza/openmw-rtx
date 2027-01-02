@@ -1,5 +1,6 @@
 #include "logging.hpp"
 
+#include <cassert>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -21,10 +22,10 @@
 #include <SDL3/SDL_messagebox.h>
 
 #include <components/common/language/result.hpp>
-#include <components/common/locking/lockname.hpp>
 #include <components/common/locking/mutex.hpp>
 #include <components/common/text/conversion.hpp>
 #include <components/common/text/lower.hpp>
+#include <components/common/vitals/label.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/crashanswering.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
@@ -40,13 +41,26 @@
 namespace Startup {
 namespace {
 LogListener logListener;
-}
+LogCounter* logCounter = nullptr;
+} // namespace
 
 void setLogListener(LogListener listener) {
     // Under the lock a logging thread reads and calls the listener under: a listener replaced while other
     // threads log was read half assigned.
     const std::unique_lock lock = Debug::lockLog();
     logListener = std::move(listener);
+}
+
+LogCounting::LogCounting(Vitals::Board& board)
+    : mCounter(board) {
+    const std::unique_lock lock = Debug::lockLog();
+    assert(logCounter == nullptr && "the log counted into two boards");
+    logCounter = &mCounter;
+}
+
+LogCounting::~LogCounting() {
+    const std::unique_lock lock = Debug::lockLog();
+    logCounter = nullptr;
 }
 
 namespace {
@@ -99,6 +113,10 @@ protected:
             // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
             mLine.append(msg.data(), lineSize);
             writeImpl(mLine.data(), static_cast<std::streamsize>(mLine.size()), level);
+            if (logCounter != nullptr) {
+                // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
+                logCounter->count(level, std::string_view(msg.data(), lineSize));
+            }
             if (logListener) {
                 logListener(
                     // The view is handed on with its size beside it.
@@ -346,7 +364,7 @@ std::int32_t wrapApplication(
     Platform::Process::attachParentConsole();
     rawStdout = std::make_unique<std::ostream>(std::cout.rdbuf());
     rawStderr = std::make_unique<std::ostream>(std::cerr.rdbuf());
-    rawStderrMutex = std::make_unique<Mutex>(LockName("raw stderr"));
+    rawStderrMutex = std::make_unique<Mutex>(Common::Label("raw stderr"));
 
     constexpr std::size_t bufferCapacity = 1024;
 

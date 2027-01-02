@@ -306,9 +306,11 @@ void LuaStorage::save(Disk::FileSystem& disk, lua_State* state, const std::files
     }
     std::string serializedData = serialize(data);
     Log(Debug::Info) << "Saving Lua storage \"" << path << "\" (" << serializedData.size() << " bytes)";
-    if (const Result<void, Platform::IoError> written
-        = disk.writeWhole(path, serializedData, Platform::Durability::Synced);
-        !written.isOk()) {
+    const Result<void, Platform::IoError> written = disk.writeWhole(path, serializedData, Platform::Durability::Synced);
+    if (!written.isOk() && written.error().mFailure == Platform::IoFailure::NotDurable) {
+        Log(Debug::Warning) << "Saved Lua storage \"" << path << "\", which the system could not confirm on the disk: "
+                            << written.error().mCode.message();
+    } else if (!written.isOk()) {
         Log(Debug::Error) << "Failed to save Lua storage \"" << path << "\": " << written.error().mCode.message();
     }
 }

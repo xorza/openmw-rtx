@@ -49,6 +49,7 @@ struct Position;
 }
 
 namespace MWWorld {
+struct ModelsToPreload;
 class ContainerStore;
 class InventoryStore;
 class CellStore;
@@ -310,7 +311,7 @@ public:
     virtual bool useAnim() const;
     ///< Whether or not to use animated variant of model (default false)
 
-    virtual void getModelsToPreload(const MWWorld::ConstPtr& ptr, std::vector<VFS::Path::NormalizedView>& models) const;
+    virtual void getModelsToPreload(const MWWorld::ConstPtr& ptr, ModelsToPreload& models) const;
     ///< Get a list of models to preload that this object may use (directly or indirectly). default implementation:
     ///< list getModel().
 

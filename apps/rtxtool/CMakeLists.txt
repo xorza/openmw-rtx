@@ -16,6 +16,7 @@ target_sources(
         hosted/cameradriver.cpp
         hosted/checks.cpp
         hosted/gameclock.cpp
+        hosted/gameflags.cpp
         hosted/gamereading.cpp
         hosted/hosted.cpp
         hosted/hostedgame.cpp
@@ -42,6 +43,7 @@ target_sources(
                 hosted/cameradriver.hpp
                 hosted/checks.hpp
                 hosted/gameclock.hpp
+                hosted/gameflags.hpp
                 hosted/gamereading.hpp
                 hosted/hosted.hpp
                 hosted/hostedgame.hpp
@@ -71,6 +73,7 @@ set(hosted_depends
     openmw-common-math
     openmw-common-text
     openmw-common-time
+    openmw-common-vitals
     openmw-common-random
     openmw-common-containers
     openmw-platform
@@ -82,6 +85,8 @@ set(hosted_depends
     openmw-startup
     openmw-version
     openmw-threads
+    openmw-vitals
+    openmw-vitals-watch
     openmw-measures
     openmw-lib
     openmw-components
@@ -106,6 +111,7 @@ set(hosted_depends
     openmw-rtx-run
     openmw-rtx-game-world
     openmw-rtx-game-view
+    openmw-rtx-game-frame
     openmw-rtx-game
     openmw-rtxtool-instruments
     openmw-rtxtool-model

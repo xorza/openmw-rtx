@@ -6,6 +6,7 @@
 
 #include <apps/rtxtool/instruments/resourcecaches.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/disk/use.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/mirror/cells/contentmemory.hpp>
 #include <components/rtx/preprocess/passkit/texelreads.hpp>
@@ -13,6 +14,7 @@
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/residency/residency.hpp>
+#include <components/threads/use.hpp>
 
 #include "counters.hpp"
 #include "frameuse.hpp"
@@ -70,6 +72,11 @@ std::string describeSpent(std::string_view lead, const Platform::Process::Usage&
 /// store's reads and writes and the caches' asks against what they hold (`held`), each only where there is
 /// something to say. `spent` is two readings' difference (`Counters::since`).
 std::string describeCounted(std::string_view lead, const Counters& spent, const CachesHeld& held);
+
+/// **What the threads waited for and did over a place**, a line of each kind under the place's others, the first three
+/// of each (`Threads::ThreadsUse::describe`).
+std::string describeThreads(const Threads::ThreadsUse& use);
+std::string describeDisk(const Disk::DiskUse& use);
 
 /// What the machine waited on memory and storage for and swapped between two readings, a line that opens with
 /// `lead`, or nothing where every figure would read as nought: no stall of half a millisecond and no twentieth

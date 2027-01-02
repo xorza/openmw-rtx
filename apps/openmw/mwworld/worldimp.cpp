@@ -130,6 +130,7 @@ void World::adjustSky() {
 World::World(
     Threads::ThreadSystem& threads,
     Disk::FileSystem& disk,
+    Vitals::Board& board,
     LoadedContent& content,
     Resource::ResourceSystem* resourceSystem,
     std::int32_t activationDistanceOverride,
@@ -138,6 +139,7 @@ World::World(
     std::optional<std::filesystem::path> storesFolder
 )
     : mThreads(threads)
+    , mBoard(board)
     , mDisk(disk)
     , mResourceSystem(resourceSystem)
     , mStore(content.mStore)
@@ -183,7 +185,7 @@ void World::prepareNavigation(const Files::Collections& fileCollections, Loading
         places = prepareNavMesh(fileCollections, settings.mRecast, listener);
     }
     mNavigator = std::make_unique<Nav::Navigator>(
-        mThreads, settings, mNavigatorTiles.get(), mResourceSystem->getCacheBudget(), std::move(places)
+        mThreads, mBoard, settings, mNavigatorTiles.get(), mResourceSystem->getCacheBudget(), std::move(places)
     );
 }
 
@@ -243,7 +245,7 @@ void World::init(
     SceneUtil::UnrefQueue& unrefQueue
 ) {
     mPhysics = std::make_unique<MWPhysics::PhysicsSystem>(
-        mThreads, mResourceSystem, std::make_unique<MWRender::DebugDrawer>(rootNode),
+        mThreads, mBoard, mResourceSystem, std::make_unique<MWRender::DebugDrawer>(rootNode),
         [this](const MWWorld::Ptr& ptr, std::int32_t nifRecordIndex) -> std::optional<osg::Matrixf> {
             MWRender::Animation* animation = mRendering->getAnimation(ptr);
             if (animation == nullptr) {
@@ -261,7 +263,21 @@ void World::init(
     );
 
     mWeatherManager = std::make_unique<MWWorld::WeatherManager>(*mRendering, mStore, *mWeatherStore);
-    mRendering->preloadCommonAssets(*mWeatherStore.get());
+    std::vector<VFS::Path::Normalized> statics;
+    for (const std::string_view id : MWMechanics::getEngineStatics()) {
+        const ESM::Static* const found = mStore.get<ESM::Static>().search(ESM::RefId::stringRefId(id));
+        if (found != nullptr && !found->mModel.empty()) {
+            statics.push_back(Resource::correctMeshPath(found->mModel.getNormalized()));
+        }
+    }
+    // The HUD shows an effect's icon the moment it takes hold.
+    std::vector<VFS::Path::Normalized> icons;
+    for (const ESM::MagicEffect& effect : mStore.get<ESM::MagicEffect>()) {
+        if (!effect.mIcon.empty()) {
+            icons.push_back(Resource::correctIconPath(effect.mIcon.getNormalized(), *mResourceSystem->getVFS()));
+        }
+    }
+    mRendering->preloadCommonAssets(*mWeatherStore.get(), std::move(statics), std::move(icons));
 
     mWorldScene = std::make_unique<Scene>(*this, *mRendering.get(), mPhysics.get(), *mNavigator);
 }
@@ -398,7 +414,7 @@ std::size_t World::countSavedGameCells() const {
     return mWorldModel.countSavedGameRecords();
 }
 
-void World::write(ESM::ESMWriter& writer, Loading::Listener& progress) const {
+void World::write(ESM::ESMWriter& writer, Loading::Listener& progress) {
     writer.startRecord(ESM::REC_RAND);
     writer.writeHNOString("RAND", Common::Rng::serialize(mPrng));
     writer.endRecord(ESM::REC_RAND);
@@ -1064,18 +1080,15 @@ MWWorld::Ptr World::moveObject(
                 MWBase::MechanicsManager* mechMgr = MWBase::Environment::get().getMechanicsManager();
                 mechMgr->updateCell(ptr, newPtr);
 
-                const auto& script = ptr.getClass().getScript(ptr);
+                mLocalScripts.remove(ptr);
+                removeContainerScripts(ptr);
+                const auto& script = newPtr.getClass().getScript(newPtr);
                 if (!script.empty()) {
-                    mLocalScripts.remove(ptr);
-                    removeContainerScripts(ptr);
                     mLocalScripts.add(script, newPtr);
-                    addContainerScripts(newPtr, newCell);
                 }
+                addContainerScripts(newPtr, newCell);
             }
         }
-
-        MWBase::Environment::get().getWindowManager()->updateConsoleObjectPtr(ptr, newPtr);
-        MWBase::Environment::get().getScriptManager()->getGlobalScripts().updatePtrs(ptr, newPtr);
     }
     if (haveToMove && newPtr.getRefData().getBaseNode()) {
         mRendering->moveObject(newPtr, position);
@@ -1395,8 +1408,8 @@ void World::updateNavigator(const std::chrono::nanoseconds elapsed) {
         }
     });
 
-    for (const auto& door : mDoorStates) {
-        if (const auto object = mPhysics->getObject(door.first)) {
+    for (const auto& [number, state] : mDoorStates) {
+        if (const auto object = mPhysics->getObject(mWorldModel.getLoadedPtr(number))) {
             edit.move(Nav::ObjectId(object), object->getTransform());
         }
     }
@@ -1456,7 +1469,7 @@ bool World::rotateDoor(const Ptr door, MWWorld::DoorState state, float duration)
             if (ptr != getPlayerPtr()) {
                 MWMechanics::AiSequence& seq = ptr.getClass().getCreatureStats(ptr).getAiSequence();
                 if (seq.getTypeId() != MWMechanics::AiPackageTypeId::AvoidDoor) { // Only add it once
-                    seq.stack(MWMechanics::AiAvoidDoor(door), ptr);
+                    seq.stack(MWMechanics::AiAvoidDoor(MWWorld::SafePtr(door)), ptr);
                 }
             }
 
@@ -1491,18 +1504,19 @@ bool World::rotateDoor(const Ptr door, MWWorld::DoorState state, float duration)
 void World::processDoors(float duration) {
     auto it = mDoorStates.begin();
     while (it != mDoorStates.end()) {
-        if (!mWorldScene->isCellActive(*it->first.getCell()) || !it->first.getRefData().getBaseNode()) {
+        const Ptr door = mWorldModel.getLoadedPtr(it->first);
+        if (door.isEmpty() || !mWorldScene->isCellActive(*door.getCell()) || !door.getRefData().getBaseNode()) {
             // The door is no longer in an active cell, or it was disabled.
             // Erase from mDoorStates, since we no longer need to move it.
             // Once we load the door's cell again (or re-enable the door), Door::insertObject will reinsert to
             // mDoorStates.
             mDoorStates.erase(it++);
         } else {
-            bool reached = rotateDoor(it->first, it->second, duration);
+            bool reached = rotateDoor(door, it->second, duration);
 
             if (reached) {
                 // Mark as non-moving
-                it->first.getClass().setDoorState(it->first, MWWorld::DoorState::Idle);
+                door.getClass().setDoorState(door, MWWorld::DoorState::Idle);
                 mDoorStates.erase(it++);
             } else {
                 ++it;
@@ -2311,16 +2325,18 @@ void World::activateDoor(const MWWorld::Ptr& door) {
             state = MWWorld::DoorState::Closing; // if opening, then close
             break;
     }
-    door.getClass().setDoorState(door, state);
-    mDoorStates[door] = state;
+    activateDoor(door, state);
 }
 
 void World::activateDoor(const Ptr& door, MWWorld::DoorState state) {
     door.getClass().setDoorState(door, state);
-    mDoorStates[door] = state;
+    mWorldModel.registerPtr(door);
+    const ESM::RefNum number = door.getCellRef().getRefNum();
     if (state == MWWorld::DoorState::Idle) {
-        mDoorStates.erase(door);
+        mDoorStates.erase(number);
         rotateDoor(door, state, 1);
+    } else {
+        mDoorStates[number] = state;
     }
 }
 
@@ -3162,7 +3178,7 @@ MWWorld::ConstPtr World::getClosestMarkerFromExteriorPosition(const osg::Vec3f& 
 }
 
 void World::rest(double hours) {
-    mWorldModel.forEachLoadedCellStore([hours](CellStore& store) { store.rest(hours); });
+    mWorldModel.rest(hours);
 }
 
 void World::rechargeItems(float duration, bool activeOnly) {
@@ -3174,7 +3190,7 @@ void World::rechargeItems(float duration, bool activeOnly) {
             cell->recharge(duration);
         }
     } else {
-        mWorldModel.forEachLoadedCellStore([duration](CellStore& store) { store.recharge(duration); });
+        mWorldModel.recharge(duration);
     }
 }
 
@@ -3558,18 +3574,20 @@ void World::preloadEffects(const ESM::EffectList* effectList) {
         const ESM::MagicEffect* effect = mStore.get<ESM::MagicEffect>().find(effectInfo.mData.mEffectID);
 
         if (MWMechanics::isSummoningEffect(effectInfo.mData.mEffectID)) {
-            preload(mWorldScene.get(), mStore, ESM::RefId::stringRefId("VFX_Summon_Start"));
             preload(mWorldScene.get(), mStore, MWMechanics::getSummonedCreature(effectInfo.mData.mEffectID));
         }
 
-        preload(mWorldScene.get(), mStore, effect->mCasting);
-        preload(mWorldScene.get(), mStore, effect->mHit);
+        const MWMechanics::EffectStatics statics = MWMechanics::getEffectStatics(*effect);
+        preload(mWorldScene.get(), mStore, statics.mCasting);
+        preload(mWorldScene.get(), mStore, statics.mHit);
 
-        if (effectInfo.mData.mArea > 0) {
-            preload(mWorldScene.get(), mStore, effect->mArea);
+        // A bolt shows the area's where it strikes, also with no area.
+        const bool isBolt = effectInfo.mData.mRange == ESM::RT_Target;
+        if (effectInfo.mData.mArea > 0 || isBolt) {
+            preload(mWorldScene.get(), mStore, statics.mArea);
         }
-        if (effectInfo.mData.mRange == ESM::RT_Target) {
-            preload(mWorldScene.get(), mStore, effect->mBolt);
+        if (isBolt) {
+            preload(mWorldScene.get(), mStore, statics.mBolt);
         }
     }
 }

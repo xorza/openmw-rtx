@@ -4,6 +4,7 @@
 #include <optional>
 
 #include <apps/openmw/mwrender/framesaside.hpp>
+#include <components/common/vitals/frameshare.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 
 namespace MWRender {
@@ -19,8 +20,8 @@ public:
 
     /// What a world frame's arrival came to.
     struct Arrival {
-        /// `Update`, `Interface`, `Hidden`, `Sleep`, `Frame` and `Present` of its spend, each nought with no
-        /// frame behind, and every other timing nought for the frame to fill.
+        /// `Update`, `Interface`, `Hidden`, `Sleep`, `Frame`, `Present` and the host's states of its spend, each nought
+        /// with no frame behind, and every other timing nought for the frame to fill.
         Rtx::FrameSpend mSpend;
 
         /// The frame behind, closed by this one's arrival (`Rtx::FrameSpend::closedBy`); nothing on the first.
@@ -30,7 +31,13 @@ public:
     /// A frame of the world arrived at `now`, through what stood `aside` and after the pacer `held` it: the
     /// whole frame is measured from one arrival to the next, as a player feels it. Takes the presents summed
     /// since the last arrival, the frame behind's own and the interface's, whether or not this frame traces.
-    Arrival arrive(Clock::time_point now, const AsideSpan& aside, Clock::duration held);
+    /// @param share what states the thread was in since the last arrival.
+    Arrival arrive(
+        Clock::time_point now,
+        const AsideSpan& aside,
+        Clock::duration held,
+        const Common::FrameShare& share
+    );
 
     /// One present of the interface's own frame: one of `Present`'s, and inside the interface's span, which a
     /// loading screen presents as often as it likes inside.

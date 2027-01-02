@@ -7,6 +7,8 @@
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_timer.h>
 
+#include <components/common/vitals/threadvitals.hpp>
+
 #include "loopclock.hpp"
 
 namespace MWRender {
@@ -48,6 +50,7 @@ FramePacer::Duration FramePacer::hold() {
     const TimePoint began = std::chrono::steady_clock::now();
     const HoldPlan plan = planHold(began);
     if (plan.mWait > Duration::zero()) {
+        const Common::WaitScope waited("frame limiter");
         SDL_DelayPrecise(static_cast<Uint64>(std::chrono::duration_cast<std::chrono::nanoseconds>(plan.mWait).count()));
     }
     mLastHold = std::chrono::steady_clock::now() - began;

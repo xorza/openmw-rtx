@@ -14,12 +14,14 @@
 #include <apps/rtxtool/instruments/gpuclock.hpp>
 #include <apps/rtxtool/instruments/resourcecaches.hpp>
 #include <apps/rtxtool/instruments/threadcounters.hpp>
+#include <components/disk/use.hpp>
 #include <components/platform/heap.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/mirror/cells/contentmemory.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/renderer/scenestats.hpp>
+#include <components/threads/use.hpp>
 
 #include "counters.hpp"
 #include "longestkept.hpp"
@@ -119,11 +121,11 @@ struct HoldTimes {
     bool heldEvery(double askedMs, std::uint32_t frames) const { return mFrames == frames && mShortestMs >= askedMs; }
 };
 
-/// What the game holds beside the renderer at a place's end: its cell stores loaded and preloaded, which none is
-/// let go of once loaded.
+/// What the game holds beside the renderer at a place's end: the cells whose references are loaded, and every cell it
+/// has met, loaded or let go.
 struct GameHeld {
     std::uint32_t mLoadedCells = 0;
-    std::uint32_t mPreloadedCells = 0;
+    std::uint32_t mMetCells = 0;
 };
 
 /// What the process held of the system's memory as a place ended, and what of it the heap's allocator held, where
@@ -219,6 +221,12 @@ struct BenchPlace {
     /// What the processor counted of the frame thread through the place's measured frames: the
     /// state the host rows above ran in.
     ThreadCounts mThread;
+
+    /// What every kind of thread of the process did since the place before, its loading with its frames.
+    Threads::ThreadsUse mThreads;
+
+    /// What the game's files came to since the place before.
+    Disk::DiskUse mDisk;
 
     /// What fraction of primary rays hit something on the measured frame where the fewest did, as a percentage, or
     /// nothing where no frame answered. A place whose camera faced nothing is fast and means nothing, and this is

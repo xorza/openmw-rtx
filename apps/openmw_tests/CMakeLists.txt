@@ -3,6 +3,7 @@ target_sources(
     openmw-tests
     PRIVATE
         main.cpp
+        stagefigures.cpp
         mwclass/preloadmodels.cpp
         mwdialogue/testkeywordsearch.cpp
         mwgui/bookpage.cpp
@@ -17,9 +18,11 @@ target_sources(
         mwmechanics/displacement.cpp
         mwmechanics/obstacle.cpp
         mwmechanics/pathfinding.cpp
+        mwmechanics/spellutil.cpp
         mwphysics/actorshape.cpp
         mwphysics/object.cpp
         mwphysics/objectcollision.cpp
+        mwphysics/physicsvitals.cpp
         mwphysics/ptrholder.cpp
         mwphysics/stepper.cpp
         mwphysics/testscriptedcollisions.cpp
@@ -62,6 +65,7 @@ target_sources(
         mwrender/tracedterrain.cpp
         mwrender/util.cpp
         mwrender/vfsstamps.cpp
+        mwrender/videomemoryvitals.cpp
         mwrender/viewschedule.cpp
         mwrender/waterstate.cpp
         mwrender/worldmirror.cpp

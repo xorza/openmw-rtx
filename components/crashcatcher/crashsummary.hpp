@@ -58,6 +58,12 @@ struct CrashFacts {
     /// What the game said of itself: the version, the renderer, the device.
     std::vector<std::pair<std::string, std::string>> mAnnotations;
 
+    /// What each thread of a game that hangs stands in, a line each (`describeStands`).
+    std::vector<std::string> mStands;
+
+    /// What the game's vitals board says of its last minute, a line each (`describeVitals`).
+    std::vector<std::string> mVitals;
+
     /// The dump's file, which the package holds. Empty where none was written.
     std::string mDump;
 };
@@ -86,8 +92,12 @@ struct SummaryReaders {
 std::string title(const CrashFacts& facts, const SummaryReaders& readers);
 
 /// The summary of `facts`, a line each into `lines`, each without the log's time stamp or a
-/// line end. The same lines on every system, whichever of them wrote the report.
+/// line end, what the vitals say last, as an issue too long is cut at its end. The same lines on every system,
+/// whichever of them wrote the report.
 void summarise(const CrashFacts& facts, std::vector<std::string>& lines, const SummaryReaders& readers);
+
+/// Writes every spelling of `home` in `text` as `~`. Nothing for an empty `home`.
+void nameHome(std::string& text, std::string_view home);
 
 /// `value` in hexadecimal, as the facts write an address or a code: `0x10`.
 std::string hex(std::uint64_t value);

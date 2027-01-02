@@ -62,6 +62,11 @@ void ActionEnchantedItem::prepare(const MWWorld::Ptr& actor) {
     actor.getClass().getCreatureStats(actor).getSpells().setSelectedSpell(ESM::RefId());
     actor.getClass().getContainerStore(actor).setSelectedEnchantItem(mItem);
     actor.getClass().getCreatureStats(actor).setDrawState(DrawState::Spell);
+
+    const ESM::Enchantment* enchantment = MWBase::Environment::get().getESMStore()->get<ESM::Enchantment>().find(
+        mItem->getClass().getEnchantment(*mItem)
+    );
+    MWBase::Environment::get().getWorld()->preloadEffects(&enchantment->mEffects);
 }
 
 float ActionEnchantedItem::getCombatRange(bool& isRanged) const {

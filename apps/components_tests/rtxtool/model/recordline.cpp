@@ -15,7 +15,10 @@
 #include <apps/rtxtool/model/placefigures.hpp>
 #include <apps/rtxtool/model/premises.hpp>
 #include <apps/rtxtool/model/recordline.hpp>
+#include <components/common/vitals/deed.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/disk/filefigures.hpp>
+#include <components/disk/use.hpp>
 #include <components/platform/heap.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/image/texturedata.hpp>
@@ -24,6 +27,7 @@
 #include <components/rtx/residency/missingresidents.hpp>
 #include <components/rtx/residency/residency.hpp>
 #include <components/rtx/scene/mesh.hpp>
+#include <components/threads/use.hpp>
 
 namespace RtxTool {
 namespace {
@@ -42,7 +46,7 @@ TEST(RtxRecordLineTest, theRecordWritesEveryNameAsAJsonString) {
     // lets a run add a place to its record without writing the record again.
     const std::string headerLine = recordHeaderLine(BenchHeader{ .mSuite = "a\nb" });
     const std::string placeLine = recordPlaceLine(place, Counters{});
-    constexpr std::string_view headerOpens = R"({"header": {"record": 4, "shared": ["asserts", )";
+    constexpr std::string_view headerOpens = R"({"header": {"record": 5, "shared": ["asserts", )";
     constexpr std::string_view headerCloses = R"("hugePageShare": null}})"
                                               "\n";
     constexpr std::string_view placeOpens = R"({"place": {"view": "say \"hi\"", )";
@@ -100,8 +104,8 @@ TEST(RtxRecordLineTest, theRecordWritesTheClockAndTheThreadsCountsAsTheReportRea
 
     constexpr std::string_view counted = R"("thread": {"cycles": 5000, "instructions": 8000, )"
                                          R"("cacheMisses": 24, "runningNs": 1000, "efficiencyNs": 250, )"
-                                         R"("counted": 0.5000, "kernelCounted": true, "twoKinds": true}})";
-    constexpr std::string_view uncounted = R"("thread": null})";
+                                         R"("counted": 0.5000, "kernelCounted": true, "twoKinds": true}, )";
+    constexpr std::string_view uncounted = R"("thread": null, )";
     EXPECT_NE(json.find(counted), std::string::npos) << json;
     EXPECT_NE(json.find(uncounted), std::string::npos) << json;
 }
@@ -223,7 +227,7 @@ TEST(RtxRecordLineTest, theRecordWritesThePlacesSceneMemoryAndContentWhole) {
     );
     place.mPeak.mSystemRead = std::chrono::microseconds(2500);
     place.mSampleMs = 1.25;
-    place.mHeld.mGame = GameHeld{ .mLoadedCells = 63, .mPreloadedCells = 64 };
+    place.mHeld.mGame = GameHeld{ .mLoadedCells = 63, .mMetCells = 64 };
     place.mHeld.mCaches = CachesHeld{ .mResources = { { .mName = "Node", .mEntries = 121, .mBytes = 122 } },
         .mNavigatorBytes = 123,
         .mNavigatorPacks = 124,
@@ -290,12 +294,57 @@ TEST(RtxRecordLineTest, theRecordWritesThePlacesSceneMemoryAndContentWhole) {
         .mMemoryFull = 116us,
         .mStorageSome = 117us,
         .mStorageFull = 118us,
+        .mCpuSome = 121us,
         .mSwappedInBytes = 119,
         .mSwappedOutBytes = 120 };
 
     // What the place spent is handed in (`RunRecord::spentAt`): here its counts whole, as the first place's
     // are.
+    place.mThreads = Threads::ThreadsUse{
+        .mKinds = { { .mName = "main", .mIsOurs = true, .mAlive = 1, .mRan = std::chrono::milliseconds(8) },
+            { .mName = "driver",
+                .mAlive = 2,
+                .mStarted = 3,
+                .mRan = std::chrono::microseconds(1500),
+                .mReady = std::chrono::milliseconds(4) } },
+        .mDeeds = { { .mDoing = Common::Doing::BehindCall,
+            .mLabel = "object cache",
+            .mCount = 5,
+            .mBytes = 6,
+            .mSum = std::chrono::milliseconds(7),
+            .mMedian = std::chrono::microseconds(1250),
+            .mP99 = std::chrono::milliseconds(9),
+            .mLongest = std::chrono::milliseconds(10) } },
+    };
+    const Disk::FileFigures file{ .mSize = 21,
+        .mOpens = 22,
+        .mReads = 23,
+        .mReadBytes = 24,
+        .mDriveBytes = 25,
+        .mWrittenBytes = 26,
+        .mFailures = 27 };
+    place.mDisk = Disk::DiskUse{ .mFiles = 1,
+        .mAll = file,
+        .mNotThere = 2,
+        .mFailures = 3,
+        .mOpenNow = 4,
+        .mOpenMost = 5,
+        .mMostRead = { { .mName = "a.bsa", .mFigures = file } },
+        .mOpenedAgain = {},
+        .mRefused = {} };
     const std::string json = recordPlaceLine(place, place.mCounted);
+    constexpr std::string_view disk
+        = R"("disk": {"files": 1, "size": 21, "opens": 22, "reads": 23, "readBytes": 24, "driveBytes": 25, )"
+          R"("writtenBytes": 26, "failures": 27, "notThere": 2, "refused": 3, "openNow": 4, "openMost": 5, )"
+          R"("mostRead": [{"name": "a.bsa", "size": 21, "opens": 22, "reads": 23, "readBytes": 24, )"
+          R"("driveBytes": 25, "writtenBytes": 26, "failures": 27}], "openedAgain": [], "mostRefused": []}}})";
+    EXPECT_NE(json.find(disk), std::string::npos) << json;
+    constexpr std::string_view threads
+        = R"("threads": {"main": {"ours": true, "alive": 1, "started": 0, "ranMs": 8.000, "readyMs": null}, )"
+          R"("driver": {"ours": false, "alive": 2, "started": 3, "ranMs": 1.500, "readyMs": 4.000}}, )"
+          R"("deeds": [{"what": "behind call", "name": "object cache", "count": 5, "bytes": 6, "sumMs": 7.0000, )"
+          R"("medianMs": 1.2500, "p99Ms": 9.0000, "worstMs": 10.0000}], )";
+    EXPECT_NE(json.find(threads), std::string::npos) << json;
 
     constexpr std::string_view scene
         = R"("scene": {"instances": 41, "instanceSlots": 50, "cutoutInstances": 42, "waterInstances": 43, )"
@@ -338,7 +387,7 @@ TEST(RtxRecordLineTest, theRecordWritesThePlacesSceneMemoryAndContentWhole) {
     EXPECT_NE(json.find(R"("weather": "", "held": {"scene": {)"), std::string::npos) << json;
     EXPECT_NE(
         json.find(
-            R"(, "game": {"loadedCells": 63, "preloadedCells": 64}, "caches": {"resources": [{"name": )"
+            R"(, "game": {"loadedCells": 63, "metCells": 64}, "caches": {"resources": [{"name": )"
             R"("Node", "entries": 121, "bytes": 122}], "navigatorBytes": 123, "navigatorPacks": 124, )"
             R"("budgetHeld": 126, "budgetBytes": 127}, "host": )"
             R"({"anonymousResident": 101, "swapped": 102, "committedNotResident": null, "resident": 130, )"
@@ -355,7 +404,7 @@ TEST(RtxRecordLineTest, theRecordWritesThePlacesSceneMemoryAndContentWhole) {
             R"("storageReadBytes": 111, "storageWrittenBytes": 112, "voluntarySwitches": 113, )"
             R"("involuntarySwitches": 114}, "machine": {"memorySomeSeconds": 0.000115, )"
             R"("memoryFullSeconds": 0.000116, "storageSomeSeconds": 0.000117, )"
-            R"("storageFullSeconds": 0.000118, "swappedInBytes": 119, "swappedOutBytes": 120}, )"
+            R"("storageFullSeconds": 0.000118, "cpuSomeSeconds": 0.000121, "swappedInBytes": 119, "swappedOutBytes": 120}, )"
             R"("compactionStalls": 177, "texelReads": {"file": 47, "fileBytes": 51, )"
             R"("partner": 48, "partnerBytes": 52, "preparation": 49, "preparationBytes": 53, )"
             R"("chainsFoundWhole": 54, "cancelled": 66}, "residency": {"frames": 141, )"

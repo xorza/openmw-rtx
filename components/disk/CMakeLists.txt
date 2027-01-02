@@ -4,12 +4,21 @@ openmw_add_library(
     DEPENDS
         openmw-common-bytes
         openmw-common-language
+        openmw-common-locking
         openmw-platform
+    PRIVATE_DEPENDS
+        openmw-common-text
+        openmw-common-vitals
     SOURCES
         file.cpp
         filesystem.cpp
+        filetable.cpp
+        use.cpp
     HEADERS
         entry.hpp
         file.hpp
+        filefigures.hpp
         filesystem.hpp
+        filetable.hpp
+        use.hpp
 )

@@ -17,6 +17,7 @@
 #include <utility>
 
 #include <SDL3/SDL_error.h>
+#include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_version.h>
 #include <SDL3/SDL_video.h>
@@ -58,6 +59,7 @@
 #include <components/common/language/result.hpp>
 #include <components/common/random/rng.hpp>
 #include <components/common/text/algorithm.hpp>
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/compiler/extensions0.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/debug/framestats.hpp>
@@ -86,6 +88,7 @@
 #include <components/vfs/manager.hpp>
 
 #include "profile.hpp"
+#include "stagefigures.hpp"
 
 namespace {
 struct ScreenCaptureMessageBox {
@@ -109,21 +112,6 @@ struct ScreenCaptureMessageBox {
 
 struct IgnoreString {
     void operator()(const std::string&) const {}
-};
-
-class OsgFrameStats final : public Debug::FrameStats {
-public:
-    explicit OsgFrameStats(osg::Stats& stats)
-        : mStats(&stats) {}
-
-    bool collectStats(const std::string& category) const override { return mStats->collectStats(category); }
-
-    void setAttribute(std::uint32_t frameNumber, const std::string& name, double value) override {
-        mStats->setAttribute(frameNumber, name, value);
-    }
-
-private:
-    osg::ref_ptr<osg::Stats> mStats;
 };
 } // namespace
 
@@ -186,6 +174,12 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime) {
             // Should be called after input manager update and before any change to the game world.
             // It applies to the game world queued changes from the previous frame.
             mLuaManager->synchronizedUpdate();
+        }
+
+        // What the scripts asked for is done and nothing else of the frame has begun, so nobody has an object of a cell
+        // that is not held in hand, but for a window that shows one.
+        if (!mWindowManager->isGuiMode()) {
+            mWorld->getWorldModel().letSpareCellGo();
         }
 
         // update game state
@@ -325,14 +319,20 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime) {
 OMW::Engine::Engine(
     Files::ConfigurationManager& configurationManager,
     Threads::ThreadSystem& threads,
-    Disk::FileSystem& disk
+    Disk::FileSystem& disk,
+    Vitals::Board& board
 )
     : mDisk(disk)
     , mFileCollections(disk)
     , mCfgMgr(configurationManager)
-    , mThreads(threads) {
+    , mThreads(threads)
+    , mBoard(board) {
     const SDL_InitFlags flags = SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_JOYSTICK | SDL_INIT_SENSOR;
     if (SDL_WasInit(flags) == 0) {
+        // **The Steam Deck's own controls come from the kernel, or from Steam where it runs**: SDL's driver for them
+        // sends the controller three reports every 200 polls and waits for each, 8 ms of a frame on the thread that
+        // polls. Read as the joysticks start, and the environment may still turn the driver on.
+        SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_STEAMDECK, "0");
         if (!SDL_Init(flags)) {
             throw std::runtime_error("Could not initialize SDL! " + std::string(SDL_GetError()));
         }
@@ -356,6 +356,10 @@ OMW::Engine::~Engine() {
     mDialogueManager = nullptr;
     mJournal = nullptr;
     mWindowManager = nullptr;
+    // What sounds holds its cell.
+    if (mSoundManager != nullptr) {
+        mSoundManager->clear();
+    }
     mWorld = nullptr;
     mScriptManager = nullptr;
     mSoundManager = nullptr;
@@ -472,7 +476,7 @@ void OMW::Engine::startReading() {
 void OMW::Engine::prepareEngine() {
     const std::optional<std::filesystem::path> hostSaves = mHost->getSavesFolder();
     mStateManager = std::make_unique<MWState::StateManager>(
-        mDisk, hostSaves.value_or(mCfgMgr.getUserDataPath() / "saves"), mContentFiles
+        mDisk, mBoard, hostSaves.value_or(mCfgMgr.getUserDataPath() / "saves"), mContentFiles
     );
     mEnvironment.setStateManager(*mStateManager);
 
@@ -480,7 +484,7 @@ void OMW::Engine::prepareEngine() {
     mRenderer->setTraversalRoot(*rootNode);
 
     mResourceSystem = std::make_unique<Resource::ResourceSystem>(
-        mThreads, mVFS.get(), Settings::cells().mCacheExpiryDelay, &mEncoder.get()->getStatelessEncoder()
+        mThreads, mBoard, mVFS.get(), Settings::cells().mCacheExpiryDelay, &mEncoder.get()->getStatelessEncoder()
     );
     mRenderer->prepareResources(*mResourceSystem);
     mResourceSystem->getSceneManager()->setUnRefImageDataAfterApply(
@@ -499,7 +503,7 @@ void OMW::Engine::prepareEngine() {
     mL10nManager->setPreferredLocales(Settings::general().mPreferredLocales, Settings::general().mGmstOverridesL10n);
     mEnvironment.setL10nManager(*mL10nManager);
 
-    mLuaManager = std::make_unique<MWLua::LuaManager>(mDisk, mVFS.get(), mResDir / "lua_libs");
+    mLuaManager = std::make_unique<MWLua::LuaManager>(mDisk, mBoard, mVFS.get(), mResDir / "lua_libs");
     mEnvironment.setLuaManager(*mLuaManager);
 
     // Create sound system
@@ -508,7 +512,7 @@ void OMW::Engine::prepareEngine() {
 
     // Create the world
     mWorld = std::make_unique<MWWorld::World>(
-        mThreads, mDisk, *mContent, mResourceSystem.get(), mActivationDistanceOverride, mCellName,
+        mThreads, mDisk, mBoard, *mContent, mResourceSystem.get(), mActivationDistanceOverride, mCellName,
         mCfgMgr.getUserDataPath(), mHost->getStoresFolder(mCfgMgr.getCachePath())
     );
     mEnvironment.setWorld(*mWorld);
@@ -546,7 +550,8 @@ void OMW::Engine::prepareEngine() {
     mScriptContext = std::make_unique<MWScript::CompilerContext>(MWScript::CompilerContext::Type_Full);
     mScriptContext->setExtensions(&mExtensions);
 
-    mScriptManager = std::make_unique<MWScript::ScriptManager>(mWorld->getStore(), *mScriptContext, mWarningsMode);
+    mScriptManager
+        = std::make_unique<MWScript::ScriptManager>(mBoard, mWorld->getStore(), *mScriptContext, mWarningsMode);
     mEnvironment.setScriptManager(*mScriptManager);
 
     // Create game mechanics system
@@ -724,7 +729,7 @@ void OMW::Engine::startWorld(Loading::Listener& screen) {
     }
 
     // starts a separate lua thread if "lua num threads" > 0
-    mFrameStats = std::make_unique<OsgFrameStats>(mRenderer->getStats());
+    mFrameStats = std::make_unique<StageFigures>(mBoard, mLongestStage, mRenderer->getStats());
     mLuaWorker = std::make_unique<MWLua::Worker>(mThreads, *mLuaManager);
 }
 
@@ -791,7 +796,9 @@ void OMW::Engine::go() {
     // Decided once, before the window exists
     const MWRender::RendererSpec spec{ .mThreads = mThreads,
         .mDisk = mDisk,
+        .mBoard = mBoard,
         .mClock = mClock,
+        .mLongestStage = mLongestStage,
         .mFrameRateLimit = Settings::video().mFramerateLimit,
         .mCachePath = mCfgMgr.getCachePath(),
         .mUserLocalData = mCfgMgr.getUserLocalDataPath(),
@@ -830,6 +837,7 @@ void OMW::Engine::go() {
         const std::uint32_t frameNumber = mRenderer->getFrameStamp().getFrameNumber();
 
         if (!frame(frameNumber, static_cast<float>(dt))) {
+            const Common::WaitScope waited("a hidden window");
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
             continue;
         }

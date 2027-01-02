@@ -494,7 +494,7 @@ void unlockDoors(MWWorld::CellStore& cell) {
 
 void NavRun::addLegsOf(const CellAddress& address) {
     const auto [found, position] = findCell(address);
-    const MWWorld::WorldModel& model = *MWBase::Environment::get().getWorldModel();
+    MWWorld::WorldModel& model = *MWBase::Environment::get().getWorldModel();
     const MWWorld::CellStore* const cell = found.empty() ? nullptr : model.findCell(found);
     const ESM::Pathgrid* const pathgrid = cell == nullptr ? nullptr : pathgridOf(*cell);
     if (pathgrid == nullptr) {

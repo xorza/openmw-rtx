@@ -112,7 +112,7 @@ std::string describePeaks(const std::vector<BenchPlace>& places) {
     if (const BenchPlace* const peak
         = peakOf(places, [](const BenchPlace& place) { return place.mHeld.mGame.mLoadedCells; })) {
         out += std::format(
-            "the game held at most {} cell stores loaded, at {}\n", peak->mHeld.mGame.mLoadedCells, peak->mView
+            "the game held at most {} cells loaded, at {}\n", peak->mHeld.mGame.mLoadedCells, peak->mView
         );
     }
 
@@ -215,6 +215,8 @@ void RunRecord::add(BenchPlace place) {
         mPlaces.size() == 1 ? "  since the program started" : "  since the place before", spentAt(mPlaces.size() - 1),
         added.mHeld.mCaches
     );
+    mReport += describeThreads(added.mThreads);
+    mReport += describeDisk(added.mDisk);
 }
 
 Counters RunRecord::spentAt(const std::size_t place) const {

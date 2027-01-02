@@ -15,8 +15,8 @@
 
 static const std::int32_t MAX_DIRECTIONS = 4;
 
-MWMechanics::AiAvoidDoor::AiAvoidDoor(const MWWorld::ConstPtr& doorPtr)
-    : mDoorPtr(doorPtr) {}
+MWMechanics::AiAvoidDoor::AiAvoidDoor(const MWWorld::SafePtr& door)
+    : mDoor(door) {}
 
 bool MWMechanics::AiAvoidDoor::execute(
     const MWWorld::Ptr& actor,
@@ -41,11 +41,12 @@ bool MWMechanics::AiAvoidDoor::execute(
         }
     }
 
-    if (mDoorPtr.getClass().getDoorState(mDoorPtr) == MWWorld::DoorState::Idle) {
+    const MWWorld::Ptr door = mDoor.ptrOrEmpty();
+    if (door.isEmpty() || door.getClass().getDoorState(door) == MWWorld::DoorState::Idle) {
         return true; // Door is no longer opening
     }
 
-    ESM::Position tPos = mDoorPtr.getRefData().getPosition(); // Position of the door
+    ESM::Position tPos = door.getRefData().getPosition(); // Position of the door
     float x = pos.pos[1] - tPos.pos[1];
     float y = pos.pos[0] - tPos.pos[0];
 
@@ -69,7 +70,7 @@ bool MWMechanics::AiAvoidDoor::execute(
 
         MWMechanics::AiSequence& seq = neighbor.getClass().getCreatureStats(neighbor).getAiSequence();
         if (seq.getTypeId() != MWMechanics::AiPackageTypeId::AvoidDoor) {
-            seq.stack(MWMechanics::AiAvoidDoor(mDoorPtr), neighbor);
+            seq.stack(MWMechanics::AiAvoidDoor(mDoor), neighbor);
         }
     }
 

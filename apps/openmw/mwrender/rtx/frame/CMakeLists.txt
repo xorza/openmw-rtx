@@ -2,6 +2,7 @@ openmw_add_library(
     openmw-rtx-game-frame
     OBJECTS
     DEPENDS
+        openmw-common-vitals
         openmw-common-language
         openmw-lib
         openmw-components
@@ -11,6 +12,7 @@ openmw_add_library(
         openmw-rtx-mirror-cells-read
         openmw-threads
         openmw-rtx-base
+        openmw-vitals
     PRIVATE_DEPENDS
         openmw-common-time
         openmw-myguirtx
@@ -25,6 +27,7 @@ openmw_add_library(
         sessiontimes.cpp
         standwait.cpp
         traceclocks.cpp
+        videomemoryvitals.cpp
     HEADERS
         eyereader.hpp
         frameledger.hpp
@@ -34,4 +37,5 @@ openmw_add_library(
         sessiontimes.hpp
         standwait.hpp
         traceclocks.hpp
+        videomemoryvitals.hpp
 )

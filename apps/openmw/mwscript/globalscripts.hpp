@@ -7,11 +7,11 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <variant>
 
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/common/containers/algorithm.hpp>
 #include <components/esm/refid.hpp>
+#include <components/esm3/refnum.hpp>
 
 #include "locals.hpp"
 
@@ -34,16 +34,16 @@ namespace MWScript {
 struct GlobalScriptDesc {
     bool mRunning = false;
     Locals mLocals;
-    std::variant<MWWorld::Ptr, std::pair<ESM::RefNum, ESM::RefId>> mTarget; // Used to start targeted script
 
-    GlobalScriptDesc();
+    /// What the script was started on: by its number, and by its name alone for the player and for what an old save
+    /// names so. Dialogue starts scripts that often never ask for it, so it is found when one does.
+    ESM::RefNum mTargetNumber;
+    ESM::RefId mTargetId;
 
-    const MWWorld::Ptr* getPtrIfPresent() const; // Returns a Ptr if one has been resolved
+    void setTarget(const MWWorld::Ptr& target);
 
-    MWWorld::Ptr getPtr(); // Resolves mTarget to a Ptr and caches the
-                           // (potentially empty) result
-
-    ESM::RefId getId() const; // Returns the target's ID -- if any
+    /// Empty where there is none any more.
+    MWWorld::Ptr findTarget();
 };
 
 class GlobalScripts {
@@ -82,9 +82,6 @@ public:
     ///< If the script \a name has not been added as a global script yet, it is added
     /// automatically, but is not set to running state.
 
-    const GlobalScriptDesc* getScriptIfPresent(const ESM::RefId& name) const;
-
-    void updatePtrs(const MWWorld::Ptr& base, const MWWorld::Ptr& updated);
-    ///< Update the Ptrs stored in mTarget. Should be called after the reference has been moved to a new cell.
+    GlobalScriptDesc* getScriptIfPresent(const ESM::RefId& name) const;
 };
 } // namespace MWScript

@@ -18,6 +18,7 @@
 #include <apps/rtxtool/instruments/threadcounters.hpp>
 #include <components/common/bytes/mebibytes.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/disk/use.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/mirror/cells/contentmemory.hpp>
 #include <components/rtx/mirror/cells/read/readermemory.hpp>
@@ -27,6 +28,7 @@
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/memoryreport.hpp>
 #include <components/rtx/residency/residency.hpp>
+#include <components/threads/use.hpp>
 
 #include "counters.hpp"
 #include "heapdescription.hpp"
@@ -142,10 +144,10 @@ std::string describeHostHeld(const Rtx::ContentMemory& content) {
 }
 
 std::string describeGameHeld(const GameHeld& game) {
-    if (game.mLoadedCells + game.mPreloadedCells == 0) {
+    if (game.mMetCells == 0) {
         return {};
     }
-    return std::format("  game  cell stores {} loaded, {} preloaded\n", game.mLoadedCells, game.mPreloadedCells);
+    return std::format("  game  cells {} loaded of {} met\n", game.mLoadedCells, game.mMetCells);
 }
 
 std::string describeRingStanding(const Rtx::RingStanding& ring) {
@@ -290,6 +292,28 @@ std::string describeCounted(const std::string_view lead, const Counters& spent, 
         return describeSpent(lead, *spent.mProcess) + under;
     }
     return under.empty() ? under : std::format("{}:\n", lead) + under;
+}
+
+namespace {
+constexpr std::size_t sRowsSaid = 3;
+
+std::string indented(const std::string& lines) {
+    std::string text;
+    for (const auto line : std::views::split(lines, '\n')) {
+        if (!line.empty()) {
+            text += std::format("    {}\n", std::string_view(line.begin(), line.end()));
+        }
+    }
+    return text;
+}
+} // namespace
+
+std::string describeThreads(const Threads::ThreadsUse& use) {
+    return indented(use.describe(sRowsSaid));
+}
+
+std::string describeDisk(const Disk::DiskUse& use) {
+    return indented(use.describe(sRowsSaid));
 }
 
 std::string describeStalled(const std::string_view lead, const Platform::Process::MachineStalls& stalled) {

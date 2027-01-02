@@ -1,8 +1,10 @@
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <limits>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -36,6 +38,7 @@
 #include <components/threads/threadsystem.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
+#include <components/vitals/board.hpp>
 
 namespace MWRender {
 namespace {
@@ -158,15 +161,18 @@ TEST(RtxRendererTest, aSteppedRunNeverExpiresWhatItLoadedAndARunOnTheWallKeepsTh
     constexpr double sForever = std::numeric_limits<double>::infinity();
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({});
 
-    Resource::ResourceSystem stepped(threads, vfs.get(), sSetting, nullptr);
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem stepped(threads, board, vfs.get(), sSetting, nullptr);
     RtxRenderer::setResourceExpiry(stepped, 1.0f / 60.0f, SteppedExpiry::Never);
     EXPECT_EQ(stepped.getBgsmFileManager()->getExpiryDelay(), sForever);
 
-    Resource::ResourceSystem asPlayed(threads, vfs.get(), sSetting, nullptr);
+    Vitals::Board playedBoard{ std::span<std::byte>() };
+    Resource::ResourceSystem asPlayed(threads, playedBoard, vfs.get(), sSetting, nullptr);
     RtxRenderer::setResourceExpiry(asPlayed, 1.0f / 60.0f, SteppedExpiry::AsTheGame);
     EXPECT_EQ(asPlayed.getBgsmFileManager()->getExpiryDelay(), sSetting);
 
-    Resource::ResourceSystem walled(threads, vfs.get(), sSetting, nullptr);
+    Vitals::Board walledBoard{ std::span<std::byte>() };
+    Resource::ResourceSystem walled(threads, walledBoard, vfs.get(), sSetting, nullptr);
     RtxRenderer::setResourceExpiry(walled, std::nullopt, SteppedExpiry::Never);
     EXPECT_EQ(walled.getBgsmFileManager()->getExpiryDelay(), sSetting);
 }
@@ -176,7 +182,8 @@ TEST(RtxRendererTest, aSteppedRunNeverExpiresWhatItLoadedAndARunOnTheWallKeepsTh
 TEST(RtxRendererTest, theCompanionMapsAreFoundWhateverTheRasterizersSwitchesSay) {
     Threads::ThreadSystem threads(2);
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({});
-    Resource::ResourceSystem resources(threads, vfs.get(), 5.0, nullptr);
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem resources(threads, board, vfs.get(), 5.0, nullptr);
     Resource::SceneManager& scene = *resources.getSceneManager();
     scene.setAutoMaps(
         Shader::AutoMapRules{ .mNormalMaps = false,

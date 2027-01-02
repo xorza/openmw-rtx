@@ -15,7 +15,12 @@ keys (`window/`), each a library that knows no engine. What drives the game (`ho
 | `openmw-tests`     | the game side: the renderer, the mirror, the terrain     |
 | `rtx-gpu-tests`    | what opens a device; fails without one                   |
 | `crash-tests`      | every way a game ends, and the report the catcher left   |
+| `disk-tests`       | what the game keeps, on a disk that fails; Linux alone   |
 
+- **The disk fails below the code, not in it** (`failingdisk.hpp`): `disk-tests` puts its own calls before the C
+  library's and fails the first, then the second, until a run ends with no fault. What matters is a write that fails half
+  way, and that is inside `Platform`. Refused: a fault handed to `FileSystem`, which can only fail a write as a whole.
+  The cost: Windows' half of a whole write stays untested.
 - **A stop's own time begins on the frame after its world stands whole**, its clock held from the move.
 - **The harness's clock has one writer** (`RtxTool::GameClock`), which the stops, a film's track and the keys go through:
   a game's hour, day and timescale written apart let the date and the moons part from the time.
@@ -55,6 +60,12 @@ keys (`window/`), each a library that knows no engine. What drives the game (`ho
 - **A run's record names the session that carried its picture** *(user)* (`BenchHeader::mSession`), and its report says
   a remote session's figures are not ones to quote (`research/2026-12-05-tours-of-the-desk-and-the-handheld.md`).
   Refused: a measured run that fails in a remote session, on a cause not proven.
+- **A tour's findings are the board's flags** (`docs/vitals.md`), with the leg and the place each was met at. What a
+  player's log would say of a cell, its tour says too, and what only a flight has, a cell outrun or a claim failed, is a
+  flag the harness declares. In place of the log a tour takes what was raised itself (`Vitals::Speaks`), as the board has
+  one reader.
+- **The program lists the flags its line may name** (`RtxTool::gameFlags`), and no library does: each knows its own, and
+  a flag left off the list is still found, only not named by `--fail-on` or a file of expected findings.
 - **A content's known findings fail no tour** *(user)* (`files/rtx/expected/`), as web-platform-tests' expectation
   files. Refused: every refusal a fault, under which no mod list's tour could pass.
 - **The harness digests a mesh only where the host asks for digests** (`MeshTable::keepDigests`). Refused: a digest of

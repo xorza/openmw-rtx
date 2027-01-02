@@ -1,9 +1,11 @@
 #include <cstddef>
+#include <span>
 
 #include <gtest/gtest.h>
 
 #include <apps/openmw/mwlua/object.hpp>
 #include <components/lua/luastate.hpp>
+#include <components/vitals/board.hpp>
 
 namespace MWLua {
 namespace {
@@ -18,7 +20,8 @@ sol::object push(sol::state_view& lua, const T& value) {
 }
 
 TEST(MWLuaObjectCacheTest, shouldPushOneUserdataForRepeatedLocalObjects) {
-    LuaUtil::LuaState state{ nullptr, nullptr };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState state{ board, nullptr, nullptr };
     sol::state_view lua = state.unsafeState();
     const ObjectId id{ .mIndex = 42, .mContentFile = 0 };
 
@@ -29,7 +32,8 @@ TEST(MWLuaObjectCacheTest, shouldPushOneUserdataForRepeatedLocalObjects) {
 }
 
 TEST(MWLuaObjectCacheTest, shouldPushOneUserdataForRepeatedGlobalObjects) {
-    LuaUtil::LuaState state{ nullptr, nullptr };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState state{ board, nullptr, nullptr };
     sol::state_view lua = state.unsafeState();
     const ObjectId id{ .mIndex = 42, .mContentFile = 0 };
 
@@ -40,7 +44,8 @@ TEST(MWLuaObjectCacheTest, shouldPushOneUserdataForRepeatedGlobalObjects) {
 }
 
 TEST(MWLuaObjectCacheTest, shouldPushDifferentUserdataForDifferentObjectIds) {
-    LuaUtil::LuaState state{ nullptr, nullptr };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState state{ board, nullptr, nullptr };
     sol::state_view lua = state.unsafeState();
 
     const sol::object first = push(lua, LObject(ObjectId{ .mIndex = 42, .mContentFile = 0 }));
@@ -50,7 +55,8 @@ TEST(MWLuaObjectCacheTest, shouldPushDifferentUserdataForDifferentObjectIds) {
 }
 
 TEST(MWLuaObjectCacheTest, shouldPushDifferentUserdataForIdsDifferingOnlyInContentFile) {
-    LuaUtil::LuaState state{ nullptr, nullptr };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState state{ board, nullptr, nullptr };
     sol::state_view lua = state.unsafeState();
 
     const sol::object first = push(lua, LObject(ObjectId{ .mIndex = 42, .mContentFile = -1 }));
@@ -60,7 +66,8 @@ TEST(MWLuaObjectCacheTest, shouldPushDifferentUserdataForIdsDifferingOnlyInConte
 }
 
 TEST(MWLuaObjectCacheTest, shouldPushDifferentUserdataForALocalAndAGlobalObjectWithOneId) {
-    LuaUtil::LuaState state{ nullptr, nullptr };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState state{ board, nullptr, nullptr };
     sol::state_view lua = state.unsafeState();
     const ObjectId id{ .mIndex = 42, .mContentFile = 0 };
 
@@ -71,7 +78,8 @@ TEST(MWLuaObjectCacheTest, shouldPushDifferentUserdataForALocalAndAGlobalObjectW
 }
 
 TEST(MWLuaObjectCacheTest, shouldPushOneUserdataForRepeatedLocalCells) {
-    LuaUtil::LuaState state{ nullptr, nullptr };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState state{ board, nullptr, nullptr };
     sol::state_view lua = state.unsafeState();
     std::max_align_t storage{};
 
@@ -82,7 +90,8 @@ TEST(MWLuaObjectCacheTest, shouldPushOneUserdataForRepeatedLocalCells) {
 }
 
 TEST(MWLuaObjectCacheTest, shouldPushOneUserdataForRepeatedGlobalCells) {
-    LuaUtil::LuaState state{ nullptr, nullptr };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState state{ board, nullptr, nullptr };
     sol::state_view lua = state.unsafeState();
     std::max_align_t storage{};
 
@@ -93,7 +102,8 @@ TEST(MWLuaObjectCacheTest, shouldPushOneUserdataForRepeatedGlobalCells) {
 }
 
 TEST(MWLuaObjectCacheTest, shouldPushDifferentUserdataForDifferentCells) {
-    LuaUtil::LuaState state{ nullptr, nullptr };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState state{ board, nullptr, nullptr };
     sol::state_view lua = state.unsafeState();
     std::max_align_t storage{};
     std::max_align_t otherStorage{};
@@ -105,7 +115,8 @@ TEST(MWLuaObjectCacheTest, shouldPushDifferentUserdataForDifferentCells) {
 }
 
 TEST(MWLuaObjectCacheTest, shouldPushDifferentUserdataForALocalAndAGlobalCellWithOneStore) {
-    LuaUtil::LuaState state{ nullptr, nullptr };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState state{ board, nullptr, nullptr };
     sol::state_view lua = state.unsafeState();
     std::max_align_t storage{};
 
@@ -116,7 +127,8 @@ TEST(MWLuaObjectCacheTest, shouldPushDifferentUserdataForALocalAndAGlobalCellWit
 }
 
 TEST(MWLuaObjectCacheTest, shouldPushANewUserdataAfterTheCacheIsCleared) {
-    LuaUtil::LuaState state{ nullptr, nullptr };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState state{ board, nullptr, nullptr };
     sol::state_view lua = state.unsafeState();
     std::max_align_t storage{};
 
@@ -128,8 +140,9 @@ TEST(MWLuaObjectCacheTest, shouldPushANewUserdataAfterTheCacheIsCleared) {
 }
 
 TEST(MWLuaObjectCacheTest, shouldNotClearTheCacheOfAnotherLuaState) {
-    LuaUtil::LuaState clearedState{ nullptr, nullptr };
-    LuaUtil::LuaState keptState{ nullptr, nullptr };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState clearedState{ board, nullptr, nullptr };
+    LuaUtil::LuaState keptState{ board, nullptr, nullptr };
     sol::state_view cleared = clearedState.unsafeState();
     sol::state_view kept = keptState.unsafeState();
     const ObjectId id{ .mIndex = 42, .mContentFile = 0 };
@@ -146,7 +159,8 @@ TEST(MWLuaObjectCacheTest, shouldNotClearTheCacheOfAnotherLuaState) {
 
 // Weak probes do not retain userdata.
 TEST(MWLuaObjectCacheTest, shouldNotKeepAnUnreferencedObjectAlive) {
-    LuaUtil::LuaState state{ nullptr, nullptr };
+    Vitals::Board board{ std::span<std::byte>() };
+    LuaUtil::LuaState state{ board, nullptr, nullptr };
     sol::state_view lua = state.unsafeState();
     sol::table probe = lua.create_table();
     probe[sol::metatable_key] = lua.create_table_with("__mode", "v");

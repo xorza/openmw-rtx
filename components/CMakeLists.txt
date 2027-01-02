@@ -695,6 +695,7 @@ target_sources(
     openmw-components
     PRIVATE
         lua/asyncpackage.cpp
+        lua/collector.cpp
         lua/color.cpp
         lua/configuration.cpp
         lua/inputactions.cpp
@@ -712,6 +713,7 @@ target_sources(
         FILE_SET HEADERS
             FILES
                 lua/asyncpackage.hpp
+                lua/collector.hpp
                 lua/color.hpp
                 lua/configuration.hpp
                 lua/finitevalues.hpp
@@ -1253,6 +1255,7 @@ target_sources(
 include("${PROJECT_SOURCE_DIR}/cmake/Libraries.cmake")
 
 add_subdirectory(common)
+add_subdirectory(vitals)
 add_subdirectory(platform)
 add_subdirectory(disk)
 add_subdirectory(threads)
@@ -1268,6 +1271,7 @@ add_subdirectory(loadinglistener)
 add_subdirectory(vfs)
 add_subdirectory(cellreferences)
 add_subdirectory(crashcatcher)
+add_subdirectory(vitals/watch)
 add_subdirectory(startup)
 add_subdirectory(contentstore)
 
@@ -1374,6 +1378,7 @@ set(components_depends
     openmw-common-text
     openmw-platform
     openmw-threads
+    openmw-vitals
     openmw-measures
     openmw-version
     openmw-debug

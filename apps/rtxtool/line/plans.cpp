@@ -437,7 +437,8 @@ HostedRun planBench(const Command& command, Framed framed) {
     if (line.mPictures) {
         request.mPictures = out;
     }
-    for (const std::filesystem::path& folder : { out, frameTimes }) {
+    request.mTraces = line.mTraces;
+    for (const std::filesystem::path& folder : { out, frameTimes, line.mTraces }) {
         if (!folder.empty()) {
             hosted.mFolders.push_back(folder);
         }
@@ -626,8 +627,11 @@ HostedRun planTourRun(const Command& command, Framed framed, std::function<World
         request.mPurpose = PlansOnly{};
     } else {
         hosted.mFolders = { out };
-        if (!frameTimes.empty()) {
-            hosted.mFolders.push_back(frameTimes);
+        request.mTraces = command.mLine.mBench.mTraces;
+        for (const std::filesystem::path& folder : { frameTimes, request.mTraces }) {
+            if (!folder.empty()) {
+                hosted.mFolders.push_back(folder);
+            }
         }
         request.mPurpose = Flies{ .mFiles = { .mJson = out / "tour.jsonl", .mHashes = {} } };
         request.mWatching = SessionRequest::Watching{ .mFailOn = line.mFailOn,

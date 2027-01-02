@@ -12,6 +12,7 @@
 #include <apps/openmw/mwrender/loopclock.hpp>
 #include <components/compiler/extensions.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/debug/longeststage.hpp>
 #include <components/esm/refid.hpp>
 #include <components/files/collections.hpp>
 #include <components/settings/settings.hpp>
@@ -23,6 +24,10 @@ class FileSystem;
 
 namespace Threads {
 class ThreadSystem;
+}
+
+namespace Vitals {
+class Board;
 }
 
 namespace Resource {
@@ -212,6 +217,9 @@ class Engine {
     EngineHost* mHost = nullptr;
     MWRender::LoopClock mClock;
 
+    /// Which stage of the update the frame now open stood longest in.
+    Debug::LongestStage mLongestStage;
+
     bool mExportFonts = false;
     std::uint32_t mRandomSeed = 0;
 
@@ -225,6 +233,7 @@ class Engine {
 
     Files::ConfigurationManager& mCfgMgr;
     Threads::ThreadSystem& mThreads;
+    Vitals::Board& mBoard;
 
     // not implemented
 
@@ -270,8 +279,13 @@ class Engine {
 public:
     Engine(const Engine&) = delete;
     Engine& operator=(const Engine&) = delete;
-    /// Both outlive the engine.
-    Engine(Files::ConfigurationManager& configurationManager, Threads::ThreadSystem& threads, Disk::FileSystem& disk);
+    /// All of them outlive the engine.
+    Engine(
+        Files::ConfigurationManager& configurationManager,
+        Threads::ThreadSystem& threads,
+        Disk::FileSystem& disk,
+        Vitals::Board& board
+    );
     virtual ~Engine();
 
     /// Set data dirs

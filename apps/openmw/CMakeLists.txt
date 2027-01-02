@@ -13,12 +13,14 @@ target_sources(
     PRIVATE
         engine.cpp
         options.cpp
+        stagefigures.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
                 engine.hpp
                 options.hpp
                 profile.hpp
+                stagefigures.hpp
 )
 
 target_sources(
@@ -609,6 +611,7 @@ target_sources(
         mwphysics/object.cpp
         mwphysics/objectcollision.cpp
         mwphysics/physicssystem.cpp
+        mwphysics/physicsvitals.cpp
         mwphysics/projectile.cpp
         mwphysics/projectileconvexcallback.cpp
         mwphysics/stepper.cpp
@@ -633,6 +636,7 @@ target_sources(
                 mwphysics/object.hpp
                 mwphysics/objectcollision.hpp
                 mwphysics/physicssystem.hpp
+                mwphysics/physicsvitals.hpp
                 mwphysics/projectile.hpp
                 mwphysics/projectileconvexcallback.hpp
                 mwphysics/ptrholder.hpp
@@ -915,6 +919,7 @@ target_sources(
         mwworld/actionteleport.cpp
         mwworld/actiontrap.cpp
         mwworld/cell.cpp
+        mwworld/cellhold.cpp
         mwworld/cellpreloader.cpp
         mwworld/cellref.cpp
         mwworld/cellstore.cpp
@@ -929,7 +934,9 @@ target_sources(
         mwworld/globals.cpp
         mwworld/groundcoverstore.cpp
         mwworld/inventorystore.cpp
+        mwworld/keptreferences.cpp
         mwworld/livecellref.cpp
+        mwworld/loadedcells.cpp
         mwworld/localscripts.cpp
         mwworld/lowestpoints.cpp
         mwworld/magiceffects.cpp
@@ -971,6 +978,7 @@ target_sources(
                 mwworld/actionteleport.hpp
                 mwworld/actiontrap.hpp
                 mwworld/cell.hpp
+                mwworld/cellhold.hpp
                 mwworld/cellpreloader.hpp
                 mwworld/cellref.hpp
                 mwworld/cellreflist.hpp
@@ -990,8 +998,11 @@ target_sources(
                 mwworld/globals.hpp
                 mwworld/globalvariablename.hpp
                 mwworld/groundcoverstore.hpp
+                mwworld/idletime.hpp
                 mwworld/inventorystore.hpp
+                mwworld/keptreferences.hpp
                 mwworld/livecellref.hpp
+                mwworld/loadedcells.hpp
                 mwworld/localscripts.hpp
                 mwworld/lowestpoints.hpp
                 mwworld/magiceffects.hpp
@@ -1010,6 +1021,7 @@ target_sources(
                 mwworld/projectilemanager.hpp
                 mwworld/ptr.hpp
                 mwworld/ptrregistry.hpp
+                mwworld/modelstopreload.hpp
                 mwworld/recordmodels.hpp
                 mwworld/refdata.hpp
                 mwworld/registeredclass.hpp
@@ -1036,6 +1048,8 @@ set(game_depends
     openmw-common-text
     openmw-platform
     openmw-threads
+    openmw-vitals
+    openmw-common-vitals
     openmw-measures
     openmw-framing
     openmw-version
@@ -1102,6 +1116,7 @@ target_link_libraries(
     PRIVATE
         openmw-lib
         openmw-rtx-game
+        openmw-vitals-watch
 )
 # `osgAnimation::MatrixLinearSampler`'s dynamic casts work under Clang only with the executable's
 # symbols exported; whether the failure is the standard's behaviour is unclear.

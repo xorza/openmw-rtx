@@ -189,7 +189,7 @@ TEST(RtxBenchRunTest, aFlightComesInFromTheStandsLeftAndFromBehindAndArrivesOnTh
 /// depend on the stop's shape answer no where the stop cannot answer them.
 TEST(RtxBenchRunTest, everyCheckIsNamedAndSaysWhenItMayBeAsked) {
     const std::span<const Check> every = everyCheck();
-    EXPECT_EQ(every.size(), 16u);
+    EXPECT_EQ(every.size(), 17u);
     for (const Check check : every) {
         EXPECT_FALSE(checkName(check).empty()) << static_cast<std::int32_t>(check);
     }

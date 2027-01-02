@@ -98,10 +98,7 @@ void initCellBindings(const std::string& prefix, const Context& context) {
         return c.mStore->getCell()->isExterior() || (c.mStore->getCell()->isQuasiExterior()) != 0;
     });
     cellT["isExterior"] = sol::readonly_property([](const CellT& c) { return c.mStore->isExterior(); });
-    cellT["hasBeenLoaded"] = sol::readonly_property([](const CellT& c) -> bool {
-        // A cell a save says something of was loaded in that game, and may not be built again yet.
-        return c.mStore->getState() == MWWorld::CellStore::State::State_Loaded || c.mStore->hasState();
-    });
+    cellT["hasBeenLoaded"] = sol::readonly_property([](const CellT& c) -> bool { return c.mStore->hasBeenLoaded(); });
 
     // deprecated, use cell:hasTag("QuasiExterior") instead
     cellT["isQuasiExterior"]
@@ -144,9 +141,6 @@ void initCellBindings(const std::string& prefix, const Context& context) {
 
     if constexpr (std::is_same_v<CellT, GCell>) { // only for global scripts
         cellT["getAll"] = [ids = getPackageToTypeTable(view)](const CellT& cell, sol::optional<sol::table> type) {
-            if (cell.mStore->getState() != MWWorld::CellStore::State_Loaded) {
-                cell.mStore->load();
-            }
             ObjectIdList res = std::make_shared<std::vector<ObjectId>>();
             auto visitor = [&](const MWWorld::Ptr& ptr) {
                 if (ptr.mRef->isDeleted()) {

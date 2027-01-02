@@ -16,6 +16,7 @@
 #include <osg/Group>
 #include <osg/Stats>
 
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -160,7 +161,10 @@ void Renderer::renderGuiFrame() {
 void Renderer::skipGuiFrame() {
     // A rest and no deadline, so the standard library's sleep and not the pacer's precise wait
     // (`FramePacer::hold`), which spins a core for the last of it: a tick late is a hidden frame late.
-    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    {
+        const Common::WaitScope waited("a hidden window");
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
     advance(getFrameStamp().getSimulationTime());
     mPacer.endNested(std::chrono::steady_clock::now(), FramesAside::NestedEnd::Hidden);
 }

@@ -1,0 +1,23 @@
+# **The vitals board** (`docs/vitals.md`), a leaf over `common`: the crash monitor reads a block of it on its own.
+openmw_add_library(
+    openmw-vitals
+    DEPENDS
+        openmw-common-locking
+        openmw-common-vitals
+    PRIVATE_DEPENDS
+        openmw-common-text
+        openmw-common-time
+    SOURCES
+        block.cpp
+        board.cpp
+        describe.cpp
+    HEADERS
+        block.hpp
+        board.hpp
+        describe.hpp
+        figure.hpp
+        flag.hpp
+        incident.hpp
+        limit.hpp
+        telling.hpp
+)

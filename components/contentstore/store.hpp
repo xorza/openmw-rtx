@@ -306,6 +306,11 @@ private:
 
     using Task = std::variant<StartTask, Filed, BesideTask, DiscardTask>;
 
+    struct Queued {
+        Task mTask;
+        std::chrono::steady_clock::time_point mAsked = std::chrono::steady_clock::now();
+    };
+
     void serve(const std::stop_token& stop);
     void run(Task& task);
 
@@ -356,8 +361,8 @@ private:
     const Policy mPolicy;
 
     /// What the store's thread and every asking thread share, under `mMonitor`.
-    Threads::Monitor mMonitor;
-    std::deque<Task> mQueue;
+    Threads::Monitor mMonitor{ "content store" };
+    std::deque<Queued> mQueue;
     std::size_t mQueuedBytes = 0;
     std::int32_t mInFlight = 0;
     Stats mStats;

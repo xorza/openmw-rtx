@@ -50,6 +50,16 @@ public:
     virtual bool getMinMaxHeights(float size, const osg::Vec2f& center, ESM::RefId worldspace, float& min, float& max)
         = 0;
 
+    /// Fill the positions of a terrain chunk's vertices alone, as `fillVertexBuffers` does. Reads the records of the
+    /// cells the chunk covers and no neighbour's, which the normals and the colours along a cell's border need.
+    virtual void fillPositions(
+        std::int32_t lodLevel,
+        float size,
+        const osg::Vec2f& center,
+        ESM::RefId worldspace,
+        osg::Vec3Array& positions
+    ) = 0;
+
     /// Fill vertex buffers for a terrain chunk.
     /// @note May be called from background threads. Make sure to only call thread-safe functions from here!
     /// @note returned colors need to be in render-system specific format! Use RenderSystem::convertColourValue.

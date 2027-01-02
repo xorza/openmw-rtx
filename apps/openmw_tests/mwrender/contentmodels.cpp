@@ -1,4 +1,6 @@
+#include <cstddef>
 #include <memory>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -19,6 +21,7 @@
 #include <components/threads/threadsystem.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
+#include <components/vitals/board.hpp>
 
 namespace MWRender {
 namespace {
@@ -40,7 +43,8 @@ TEST(RtxContentModelsTest, aSheathedItemsSiblingIsPreparedWhereTheGameWouldWearI
             { VFS::Path::NormalizedView("meshes/a/shield_part_sh.nif"), &file },
         }
     );
-    Resource::ResourceSystem resources(threads, vfs.get(), 5.0, nullptr);
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem resources(threads, board, vfs.get(), 5.0, nullptr);
 
     MWWorld::ESMStore store;
     const auto weapon = [&](std::string_view id, std::string_view model) {
@@ -103,7 +107,8 @@ TEST(RtxContentModelsTest, theTexturesHungAtRunTimeAreAnEffectsParticlesAndTheGl
             { VFS::Path::NormalizedView("textures/vfx_fire.dds"), &file },
         }
     );
-    Resource::ResourceSystem resources(threads, vfs.get(), 5.0, nullptr);
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem resources(threads, board, vfs.get(), 5.0, nullptr);
 
     MWWorld::ESMStore store;
     const auto effect = [&](const ESM::RefId id, std::string_view particle) {

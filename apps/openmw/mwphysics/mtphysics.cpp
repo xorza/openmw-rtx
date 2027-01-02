@@ -24,6 +24,8 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <components/common/locking/condition.hpp>
 #include <components/common/locking/mutex.hpp>
+#include <components/common/vitals/deed.hpp>
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/convert/convert.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/settings/values.hpp>
@@ -488,7 +490,7 @@ std::tuple<std::uint32_t, float> PhysicsTaskScheduler::calculateStepConfig(float
     return std::make_tuple(numSteps, actualDelta);
 }
 
-void PhysicsTaskScheduler::applyQueuedMovements(
+PhysicsSteps PhysicsTaskScheduler::applyQueuedMovements(
     float& timeAccum,
     std::vector<Simulation>& simulations,
     Debug::FrameClock::time_point statsEpoch,
@@ -498,13 +500,14 @@ void PhysicsTaskScheduler::applyQueuedMovements(
     assert(mSimulations != &simulations);
 
     waitForWorkers();
-    prepareWork(timeAccum, simulations, statsEpoch, frameNumber, stats);
+    const PhysicsSteps steps = prepareWork(timeAccum, simulations, statsEpoch, frameNumber, stats);
     if (mWorkersSync != nullptr) {
         mWorkersSync->wakeUpWorkers();
     }
+    return steps;
 }
 
-void PhysicsTaskScheduler::prepareWork(
+PhysicsSteps PhysicsTaskScheduler::prepareWork(
     float& timeAccum,
     std::vector<Simulation>& simulations,
     Debug::FrameClock::time_point statsEpoch,
@@ -528,8 +531,10 @@ void PhysicsTaskScheduler::prepareWork(
         updateStats(statsEpoch, frameNumber, stats);
     }
 
+    const auto due = static_cast<std::uint32_t>(timeAccum / mDefaultPhysicsDt);
     auto [numSteps, newDelta] = calculateStepConfig(timeAccum);
     timeAccum -= static_cast<float>(numSteps) * newDelta;
+    const PhysicsSteps steps{ .mTaken = numSteps, .mDue = due, .mIsMeasured = mBudget.isMeasured() };
 
     // init
     const Visitors::InitPosition vis{ mCollisionWorld };
@@ -560,13 +565,14 @@ void PhysicsTaskScheduler::prepareWork(
         if (mAdvanceSimulation) {
             mBudget.update(Debug::secondsBetween(timeStart, Debug::FrameClock::now()), numSteps, mBudgetCursor);
         }
-        return;
+        return steps;
     }
 
     mAsyncStartTime = Debug::FrameClock::now();
     if (mAdvanceSimulation) {
         mBudget.update(Debug::secondsBetween(timeStart, Debug::FrameClock::now()), 1, mBudgetCursor);
     }
+    return steps;
 }
 
 void PhysicsTaskScheduler::resetSimulation(const ActorMap& actors) {
@@ -737,6 +743,7 @@ void PhysicsTaskScheduler::updatePtrAabb(const std::shared_ptr<PtrHolder>& ptr) 
 void PhysicsTaskScheduler::worker() {
     mWorkersSync->runWorker([this] {
         std::shared_lock lock(mSimulationMutex);
+        const Common::WorkScope worked(Common::Doing::Turn, "physics");
         doSimulation();
     });
 }

@@ -1,9 +1,13 @@
+#include <cstddef>
+#include <span>
+
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <components/lua/asyncpackage.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/testing/expecterror.hpp>
+#include <components/vitals/board.hpp>
 
 namespace {
 using namespace testing;
@@ -19,7 +23,8 @@ struct LuaCoroutineCallbackTest : Test {
         });
     }
 
-    LuaUtil::LuaState mLua{ nullptr, nullptr };
+    Vitals::Board mBoard{ std::span<std::byte>() };
+    LuaUtil::LuaState mLua{ mBoard, nullptr, nullptr };
     LuaUtil::Callback mCb;
 };
 

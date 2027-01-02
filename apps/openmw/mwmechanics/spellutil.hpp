@@ -2,7 +2,10 @@
 
 #include <cstdint>
 #include <optional>
+#include <span>
+#include <string_view>
 
+#include <components/esm/refid.hpp>
 #include <components/esm3/loadskil.hpp>
 
 namespace ESM {
@@ -27,6 +30,20 @@ enum class EffectCostMethod {
     GameEnchantment,
     GamePotion,
 };
+
+/// The statics a magic effect shows, by the moment: its own, or the game's default where it names none.
+struct EffectStatics {
+    ESM::RefId mCasting;
+    ESM::RefId mBolt;
+    ESM::RefId mHit;
+    ESM::RefId mArea;
+};
+
+EffectStatics getEffectStatics(const ESM::MagicEffect& effect);
+
+/// The statics of magic that the engine names and no record does, those effects stand by default on among them. Content
+/// may lack any.
+std::span<const std::string_view> getEngineStatics();
 
 float calcEffectCost(
     const ESM::ENAMstruct& effect,

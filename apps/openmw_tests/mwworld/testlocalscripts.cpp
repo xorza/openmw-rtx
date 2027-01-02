@@ -1,5 +1,8 @@
+#include <cstddef>
 #include <memory>
+#include <span>
 #include <sstream>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -7,15 +10,21 @@
 #include <apps/openmw/mwclass/misc.hpp>
 #include <apps/openmw/mwscript/interpretercontext.hpp>
 #include <apps/openmw/mwscript/scriptmanagerimp.hpp>
+#include <apps/openmw/mwworld/cell.hpp>
+#include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/livecellref.hpp>
 #include <apps/openmw/mwworld/localscripts.hpp>
+#include <apps/openmw/mwworld/worldmodel.hpp>
 #include <apps/openmw_tests/mwscript/testutils.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
+#include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadmisc.hpp>
 #include <components/esm3/loadscpt.hpp>
 #include <components/esm3/objectstate.hpp>
+#include <components/vitals/board.hpp>
+#include <components/vitals/incident.hpp>
 
 namespace MWWorld {
 namespace {
@@ -26,7 +35,8 @@ protected:
     MWBase::Environment mEnvironment;
     ESMStore mStore;
     TestCompilerContext mCompilerContext;
-    MWScript::ScriptManager mScriptManager{ mStore, mCompilerContext, 0 };
+    Vitals::Board mBoard{ std::span<std::byte>() };
+    MWScript::ScriptManager mScriptManager{ mBoard, mStore, mCompilerContext, 0 };
     LocalScripts mLocalScripts{ mStore };
     const ESM::RefId mScriptId = ESM::RefId::stringRefId("local_counter");
     const ESM::RefId mRecordId = ESM::RefId::stringRefId("scripted_item");
@@ -96,6 +106,64 @@ TEST_F(MWWorldLocalScriptsTest, shouldPauseOneInstanceAndAllowOneExecutionWithou
     runFrame();
     EXPECT_EQ(runCount(first.mData), 3);
     EXPECT_TRUE(mLocalScripts.isRunning(mScriptId, firstPtr));
+}
+
+/// A script that fails as it runs is raised by its name, and runs no more on that object.
+TEST_F(MWWorldLocalScriptsTest, aScriptThatFailsIsRaisedByItsName) {
+    ESM::Script script;
+    script.blank();
+    script.mId = ESM::RefId::stringRefId("divides");
+    script.mScriptText = "begin divides\nshort runs\nset runs to ( 1 / runs )\nend\n";
+    mStore.insertStatic(script);
+    auto reference = makeReference();
+    reference.mData.setLocals(script);
+    const Ptr ptr(&reference);
+    MWScript::InterpreterContext context(&reference.mData.getLocals(), ptr);
+    EXPECT_FALSE(mScriptManager.run(script.mId, context));
+    EXPECT_FALSE(mScriptManager.run(script.mId, context));
+
+    std::vector<Vitals::Incident> raised;
+    mBoard.takeRaised(raised);
+    ASSERT_EQ(raised.size(), 1u);
+    EXPECT_EQ(raised[0].mFlag, &MWScript::sScriptFailed);
+    EXPECT_EQ(raised[0].mSubject, script.mId.toDebugString());
+    EXPECT_EQ(raised[0].mNote, "division by zero");
+    EXPECT_EQ(raised[0].mTimes, 1u);
+}
+
+/// A script runs while its cell does: not one put there before, as Lua may with an object it made, and not one left
+/// from before the cell stopped, whose object may be gone. What the player carries stands in no cell and runs.
+TEST_F(MWWorldLocalScriptsTest, aScriptRunsWhileItsCellDoes) {
+    WorldModel worldModel(mStore);
+    mEnvironment.setWorldModel(worldModel);
+    ESM::Cell record;
+    record.blank();
+    record.mData.mFlags = ESM::Cell::Interior;
+    CellStore cell{ Cell(record), mStore };
+    cell.load();
+    const auto reference = makeReference();
+    const Ptr early(cell.insert(&reference), &cell);
+    auto carried = makeReference();
+    mLocalScripts.add(mScriptId, early);
+    mLocalScripts.add(mScriptId, Ptr(&carried));
+    EXPECT_FALSE(mLocalScripts.isRunning(mScriptId, early));
+    EXPECT_TRUE(mLocalScripts.isRunning(mScriptId, Ptr(&carried)));
+
+    mLocalScripts.addCell(&cell);
+    const Ptr late(cell.insert(&reference), &cell);
+    mLocalScripts.add(mScriptId, late);
+    EXPECT_TRUE(mLocalScripts.isRunning(mScriptId, early));
+    EXPECT_TRUE(mLocalScripts.isRunning(mScriptId, late));
+    runFrame();
+    EXPECT_EQ(runCount(early.getRefData()), 1);
+    EXPECT_EQ(runCount(late.getRefData()), 1);
+
+    mLocalScripts.clearCell(&cell);
+    mLocalScripts.add(mScriptId, late);
+    runFrame();
+    EXPECT_EQ(runCount(early.getRefData()), 1);
+    EXPECT_EQ(runCount(late.getRefData()), 1);
+    EXPECT_EQ(runCount(carried.mData), 2);
 }
 
 TEST_F(MWWorldLocalScriptsTest, shouldKeepPauseWhenReregisteredAndNotScheduleInactiveObjectsOnResume) {

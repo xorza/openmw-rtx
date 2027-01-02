@@ -16,90 +16,30 @@
 
 #include "interpretercontext.hpp"
 
-namespace {
-struct ScriptCreatingVisitor {
-    ESM::GlobalScript operator()(const MWWorld::Ptr& ptr) const {
-        ESM::GlobalScript script;
-        script.mRunning = false;
-        if (!ptr.isEmpty()) {
-            if (MWBase::Environment::get().getWorld()->getPlayerPtr() == ptr) {
-                script.mTargetId = ptr.getCellRef().getRefId();
-            } else if (ptr.getCellRef().getRefNum().isSet()) {
-                script.mTargetId = ptr.getCellRef().getRefId();
-                script.mTargetRef = ptr.getCellRef().getRefNum();
-            }
-        }
-        return script;
-    }
-
-    ESM::GlobalScript operator()(const std::pair<ESM::RefNum, ESM::RefId>& pair) const {
-        ESM::GlobalScript script;
-        script.mTargetId = pair.second;
-        script.mTargetRef = pair.first;
-        script.mRunning = false;
-        return script;
-    }
-};
-
-struct PtrGettingVisitor {
-    const MWWorld::Ptr* operator()(const MWWorld::Ptr& ptr) const { return &ptr; }
-
-    const MWWorld::Ptr* operator()(const std::pair<ESM::RefNum, ESM::RefId>& pair) const { return nullptr; }
-};
-
-struct PtrResolvingVisitor {
-    MWWorld::Ptr operator()(const MWWorld::Ptr& ptr) const { return ptr; }
-
-    MWWorld::Ptr operator()(const std::pair<ESM::RefNum, ESM::RefId>& pair) const {
-        if (pair.first.isSet()) {
-            return MWBase::Environment::get().getWorldModel()->getPtr(pair.first);
-        }
-        if (pair.second.empty()) {
-            return MWWorld::Ptr();
-        }
-        return MWBase::Environment::get().getWorld()->searchPtr(pair.second, false);
-    }
-};
-
-class MatchPtrVisitor {
-    const MWWorld::Ptr& mPtr;
-
-public:
-    explicit MatchPtrVisitor(const MWWorld::Ptr& ptr)
-        : mPtr(ptr) {}
-
-    bool operator()(const MWWorld::Ptr& ptr) const { return ptr == mPtr; }
-
-    bool operator()(const std::pair<ESM::RefNum, ESM::RefId>& pair) const { return false; }
-};
-
-struct IdGettingVisitor {
-    ESM::RefId operator()(const MWWorld::Ptr& ptr) const {
-        if (ptr.isEmpty()) {
-            return ESM::RefId();
-        }
-        return ptr.mRef->mRef.getRefId();
-    }
-
-    ESM::RefId operator()(const std::pair<ESM::RefNum, ESM::RefId>& pair) const { return pair.second; }
-};
-} // namespace
-
 namespace MWScript {
-GlobalScriptDesc::GlobalScriptDesc() = default;
-
-const MWWorld::Ptr* GlobalScriptDesc::getPtrIfPresent() const {
-    return std::visit(PtrGettingVisitor(), mTarget);
+void GlobalScriptDesc::setTarget(const MWWorld::Ptr& target) {
+    mTargetNumber = {};
+    mTargetId = {};
+    if (target.isEmpty()) {
+        return;
+    }
+    mTargetId = target.getCellRef().getRefId();
+    if (target != MWBase::Environment::get().getWorld()->getPlayerPtr()) {
+        MWBase::Environment::get().getWorldModel()->registerPtr(target);
+        mTargetNumber = target.getCellRef().getRefNum();
+    }
 }
 
-MWWorld::Ptr GlobalScriptDesc::getPtr() {
-    MWWorld::Ptr ptr = std::visit(PtrResolvingVisitor{}, mTarget);
-    mTarget = ptr;
-    return ptr;
-}
-
-ESM::RefId GlobalScriptDesc::getId() const {
-    return std::visit(IdGettingVisitor{}, mTarget);
+MWWorld::Ptr GlobalScriptDesc::findTarget() {
+    if (mTargetNumber.isSet()) {
+        return MWBase::Environment::get().getWorldModel()->getPtr(mTargetNumber);
+    }
+    if (mTargetId.empty()) {
+        return MWWorld::Ptr();
+    }
+    const MWWorld::Ptr named = MWBase::Environment::get().getWorld()->searchPtr(mTargetId, false);
+    setTarget(named);
+    return named;
 }
 
 GlobalScripts::GlobalScripts(const MWWorld::ESMStore& store)
@@ -111,8 +51,7 @@ void GlobalScripts::addScript(const ESM::RefId& name, const MWWorld::Ptr& target
     if (iter == mScripts.end()) {
         if (const ESM::Script* script = mStore.get<ESM::Script>().search(name)) {
             auto desc = std::make_shared<GlobalScriptDesc>();
-            MWWorld::Ptr ptr = target;
-            desc->mTarget = ptr;
+            desc->setTarget(target);
             desc->mRunning = true;
             desc->mLocals.configure(*script);
             mScripts.insert(std::make_pair(name, desc));
@@ -121,8 +60,7 @@ void GlobalScripts::addScript(const ESM::RefId& name, const MWWorld::Ptr& target
         }
     } else if (!iter->second->mRunning) {
         iter->second->mRunning = true;
-        MWWorld::Ptr ptr = target;
-        iter->second->mTarget = ptr;
+        iter->second->setTarget(target);
     }
 }
 
@@ -186,9 +124,10 @@ std::size_t GlobalScripts::countSavedGameRecords() const {
 
 void GlobalScripts::write(ESM::ESMWriter& writer, Loading::Listener& progress) const {
     for (const auto& [id, desc] : mScripts) {
-        ESM::GlobalScript script = std::visit(ScriptCreatingVisitor{}, desc->mTarget);
-
+        ESM::GlobalScript script;
         script.mId = id;
+        script.mTargetId = desc->mTargetId;
+        script.mTargetRef = desc->mTargetNumber;
 
         desc->mLocals.write(script.mLocals, id);
 
@@ -211,9 +150,8 @@ bool GlobalScripts::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
             if (const ESM::Script* scriptRecord = mStore.get<ESM::Script>().search(script.mId)) {
                 try {
                     auto desc = std::make_shared<GlobalScriptDesc>();
-                    if (!script.mTargetId.empty() || script.mTargetRef.isSet()) {
-                        desc->mTarget = std::make_pair(script.mTargetRef, script.mTargetId);
-                    }
+                    desc->mTargetNumber = script.mTargetRef;
+                    desc->mTargetId = script.mTargetId;
                     desc->mLocals.configure(*scriptRecord);
 
                     iter = mScripts.insert(std::make_pair(script.mId, desc)).first;
@@ -252,20 +190,11 @@ Locals& GlobalScripts::getLocals(const ESM::RefId& name) {
     return iter->second->mLocals;
 }
 
-const GlobalScriptDesc* GlobalScripts::getScriptIfPresent(const ESM::RefId& name) const {
+GlobalScriptDesc* GlobalScripts::getScriptIfPresent(const ESM::RefId& name) const {
     auto iter = mScripts.find(name);
     if (iter == mScripts.end()) {
         return nullptr;
     }
     return iter->second.get();
-}
-
-void GlobalScripts::updatePtrs(const MWWorld::Ptr& base, const MWWorld::Ptr& updated) {
-    MatchPtrVisitor visitor(base);
-    for (const auto& script : mScripts) {
-        if (std::visit(visitor, script.second->mTarget)) {
-            script.second->mTarget = updated;
-        }
-    }
 }
 } // namespace MWScript

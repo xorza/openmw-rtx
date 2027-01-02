@@ -9,6 +9,7 @@
 
 #include <components/debug/debuglog.hpp>
 #include <components/esm/luascripts.hpp>
+#include <components/vitals/flag.hpp>
 
 #include "luastate.hpp"
 #include "serialization.hpp"
@@ -78,6 +79,9 @@ public:
 //             SomeEvent = someEventHandler
 //         }
 //     }
+
+/// A Lua script threw, by its path. A sign, as the log's line of it is the fault.
+inline constexpr Vitals::Flag sLuaFailed{ .mName = "lua-failed", .mWeight = Vitals::Weight::Sign };
 
 class ScriptsContainer {
 public:
@@ -241,8 +245,7 @@ protected:
             try {
                 LuaUtil::call({ this, handler.mScriptId }, handler.mFn, args...);
             } catch (std::exception& e) {
-                Log(Debug::Error) << mNamePrefix << "[" << scriptPath(handler.mScriptId) << "] " << handlers.mName
-                                  << " failed. " << e.what();
+                printError(handler.mScriptId, std::string(handlers.mName) + " failed", e);
             }
         }
     }
@@ -301,6 +304,7 @@ private:
     // Returns script by id (throws an exception if doesn't exist)
     Script& getScript(std::int32_t scriptId);
 
+    /// Logs what `scriptId` failed at, and raises it on the board by the script.
     void printError(std::int32_t scriptId, std::string_view msg, const std::exception& e) const;
 
     const VFS::Path::Normalized& scriptPath(std::int32_t scriptId) const {

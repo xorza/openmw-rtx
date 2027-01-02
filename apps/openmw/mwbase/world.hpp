@@ -134,7 +134,7 @@ public:
     virtual std::size_t countSavedGameRecords() const = 0;
     virtual std::size_t countSavedGameCells() const = 0;
 
-    virtual void write(ESM::ESMWriter& writer, Loading::Listener& listener) const = 0;
+    virtual void write(ESM::ESMWriter& writer, Loading::Listener& listener) = 0;
 
     virtual void readRecord(ESM::ESMReader& reader, std::uint32_t type) = 0;
 

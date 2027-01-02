@@ -3,6 +3,8 @@
 #include <cstddef>
 #include <numeric>
 
+#include <components/common/vitals/deed.hpp>
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/threads/threadsystem.hpp>
 
@@ -69,9 +71,9 @@ void WorkQueue::addWorkItem(std::shared_ptr<WorkItem> item, bool front) {
 
     std::unique_lock lock(mMutex);
     if (front) {
-        mQueue.push_front(std::move(item));
+        mQueue.push_front({ .mItem = std::move(item) });
     } else {
-        mQueue.push_back(std::move(item));
+        mQueue.push_back({ .mItem = std::move(item) });
     }
     mCondition.notifyOne();
 }
@@ -80,9 +82,11 @@ std::shared_ptr<WorkItem> WorkQueue::removeWorkItem() {
     std::unique_lock lock(mMutex);
     mCondition.wait(lock, [&] { return !mQueue.empty() || mIsReleased; });
     if (!mQueue.empty()) {
-        std::shared_ptr<WorkItem> item = std::move(mQueue.front());
+        const Queued taken = std::move(mQueue.front());
         mQueue.pop_front();
-        return item;
+        lock.unlock();
+        Common::noteTaken("work queue", taken.mAsked);
+        return taken.mItem;
     }
     return nullptr;
 }
@@ -110,7 +114,10 @@ void WorkThread::run() {
             return;
         }
         mActive = true;
-        item->doWork();
+        {
+            const Common::WorkScope worked(Common::Doing::Turn, "work queue");
+            item->doWork();
+        }
         item->signalDone();
         mActive = false;
     }

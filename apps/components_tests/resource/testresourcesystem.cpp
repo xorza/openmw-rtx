@@ -42,6 +42,7 @@
 #include <components/toutf8/toutf8.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
+#include <components/vitals/board.hpp>
 
 namespace {
 using namespace testing;
@@ -69,7 +70,8 @@ TEST(ResourceResourceSystem, scenemanager_getinstance_should_be_thread_safe) {
     Threads::ThreadSystem threads(2);
     const VFS::Manager vfsManager;
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resourceSystem(threads, &vfsManager, 1.0, &encoder.getStatelessEncoder());
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem resourceSystem(threads, board, &vfsManager, 1.0, &encoder.getStatelessEncoder());
     Resource::SceneManager* sceneManager = resourceSystem.getSceneManager();
     const Files::ConfigurationManager configurationManager(disk);
     sceneManager->setShaderPath(disk, configurationManager.getLocalPath() / "resources/shaders");
@@ -109,7 +111,8 @@ TEST(ResourceResourceSystem, scenemanager_letgo_drops_the_paths_it_names) {
     Threads::ThreadSystem threads(2);
     const VFS::Manager vfsManager;
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resourceSystem(threads, &vfsManager, 1.0, &encoder.getStatelessEncoder());
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem resourceSystem(threads, board, &vfsManager, 1.0, &encoder.getStatelessEncoder());
     Resource::SceneManager* sceneManager = resourceSystem.getSceneManager();
     sceneManager->setModelPrograms(Resource::ModelPrograms::Omitted);
 
@@ -132,7 +135,8 @@ TEST(ResourceResourceSystem, a_template_loaders_ask_at_once_is_derived_once) {
     Threads::ThreadSystem threads(2);
     const VFS::Manager vfs;
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resources(threads, &vfs, 1.0, &encoder.getStatelessEncoder());
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem resources(threads, board, &vfs, 1.0, &encoder.getStatelessEncoder());
     Resource::SceneManager& scenes = *resources.getSceneManager();
     scenes.setModelPrograms(Resource::ModelPrograms::Omitted);
 
@@ -189,7 +193,8 @@ TEST(ResourceResourceSystem, an_image_is_kept_by_its_pixels_bytes) {
     constexpr VFS::Path::NormalizedView path("textures/two.tga");
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({ { path, &file } });
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resources(threads, vfs.get(), 1.0, &encoder.getStatelessEncoder());
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem resources(threads, board, vfs.get(), 1.0, &encoder.getStatelessEncoder());
 
     const osg::ref_ptr<osg::Image> image = resources.getImageManager()->getImage(path);
     ASSERT_NE(image.get(), resources.getImageManager()->getWarningImage());
@@ -208,7 +213,8 @@ TEST(ResourceResourceSystem, a_models_image_is_its_header_whose_texels_its_manag
     constexpr VFS::Path::NormalizedView path("textures/eight.dds");
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({ { path, &file } });
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resources(threads, vfs.get(), 1.0, &encoder.getStatelessEncoder());
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem resources(threads, board, vfs.get(), 1.0, &encoder.getStatelessEncoder());
     Resource::ImageManager& images = *resources.getImageManager();
 
     const osg::ref_ptr<osg::Image> texels = images.getModelImage(path);
@@ -264,7 +270,8 @@ TEST(ResourceResourceSystem, a_file_the_deriver_knows_is_a_header_with_no_read) 
     constexpr VFS::Path::NormalizedView unknown("textures/unknown.dds");
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({ { known, &file }, { unknown, &file } });
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resources(threads, vfs.get(), 1.0, &encoder.getStatelessEncoder());
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem resources(threads, board, vfs.get(), 1.0, &encoder.getStatelessEncoder());
     Resource::ImageManager& images = *resources.getImageManager();
 
     CountedDeriver deriver;
@@ -337,7 +344,8 @@ TEST(ResourceResourceSystem, a_file_loaders_meet_at_once_is_derived_once) {
     constexpr VFS::Path::NormalizedView path("textures/eight.dds");
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({ { path, &file } });
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resources(threads, vfs.get(), 1.0, &encoder.getStatelessEncoder());
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem resources(threads, board, vfs.get(), 1.0, &encoder.getStatelessEncoder());
     Resource::ImageManager& images = *resources.getImageManager();
     CountedDeriver deriver;
     images.setModelImages(Resource::ModelImages::Headers, &deriver);
@@ -392,7 +400,8 @@ TEST(ResourceResourceSystem, scenemanager_letgo_drops_the_speedtree_files_it_nam
     const std::unique_ptr<VFS::Manager> vfs
         = TestingOpenMW::createTestVFS({ { first, &firstFile }, { kept, &keptFile } });
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resourceSystem(threads, vfs.get(), 1.0, &encoder.getStatelessEncoder());
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem resourceSystem(threads, board, vfs.get(), 1.0, &encoder.getStatelessEncoder());
     Resource::SptFileManager& trees = *resourceSystem.getSptFileManager();
 
     const Spt::SPTFilePtr read = trees.get(first);
@@ -440,7 +449,8 @@ TEST(ResourceResourceSystem, scenemanager_error_marker_keeps_its_material) {
     Threads::ThreadSystem threads(2);
     const VFS::Manager vfsManager;
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resourceSystem(threads, &vfsManager, 1.0, &encoder.getStatelessEncoder());
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem resourceSystem(threads, board, &vfsManager, 1.0, &encoder.getStatelessEncoder());
     Resource::SceneManager* sceneManager = resourceSystem.getSceneManager();
     sceneManager->setModelPrograms(Resource::ModelPrograms::Omitted);
 

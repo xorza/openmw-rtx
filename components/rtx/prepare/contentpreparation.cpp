@@ -19,6 +19,8 @@
 #include <components/common/bytes/bytebuffer.hpp>
 #include <components/common/hash/hashcombine.hpp>
 #include <components/common/language/result.hpp>
+#include <components/common/vitals/deed.hpp>
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/contentstore/filestamps.hpp>
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
@@ -302,7 +304,10 @@ void ContentPreparation::serveJobs(Hand& hand, const std::stop_token& stop) {
             case Dispatch::Kind::Walk: {
                 const std::size_t at = jobOf(dispatch.mJob);
                 lock.unlock();
-                walkJob(hand, at);
+                {
+                    const Common::WorkScope worked(Common::Doing::Turn, "walk of a model");
+                    walkJob(hand, at);
+                }
                 lock.lock();
                 // Filed once the last of its chains is made, and at once where it claimed none.
                 mChainsLeft[at] = static_cast<std::uint32_t>(hand.mQueued.size());
@@ -341,7 +346,10 @@ void ContentPreparation::serveJobs(Hand& hand, const std::stop_token& stop) {
                                      << SceneUtil::EmbeddedImage::nameOf(*queuedChain.mImage)
                                      << "\" alone: it needs more than the whole budget of memory";
                 }
-                makeChain(hand, queuedChain, dispatch.mAlone ? &mAdmission : nullptr);
+                {
+                    const Common::WorkScope worked(Common::Doing::Turn, "making of a chain");
+                    makeChain(hand, queuedChain, dispatch.mAlone ? &mAdmission : nullptr);
+                }
                 lock.lock();
                 QueuedChain& made = mChains[dispatch.mJob];
                 // Its keys filed under the walk that claimed it, which is filed with its last chain's.

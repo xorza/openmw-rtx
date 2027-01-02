@@ -1,6 +1,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -20,6 +21,7 @@
 #include <components/rtx/preprocess/texture/chainscratch.hpp>
 #include <components/rtx/preprocess/texture/filefactspass.hpp>
 #include <components/testing/image.hpp>
+#include <components/vitals/board.hpp>
 
 namespace Rtx {
 namespace {
@@ -30,7 +32,8 @@ namespace {
 TEST(RtxChainAdmissionTest, aMakingIsAdmittedAgainstWhatTheOthersHold) {
     constexpr std::uint64_t gib = std::uint64_t{ 1 } << 30;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-    Resource::MemoryArbiter memory(budget, Resource::SystemSampler::Sources{});
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::MemoryArbiter memory(board, budget, Resource::SystemSampler::Sources{});
     ChainScratch scratch;
     scratch[ChainBuffer::Made] = static_cast<std::size_t>(6 * gib);
     const osg::ref_ptr<osg::Image> file = TestingOpenMW::makeImage("painted.dds", 2, 2);

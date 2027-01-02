@@ -136,29 +136,61 @@ std::optional<SwappedPages> swappedPages(std::string_view vmstat) {
     return SwappedPages{ .mIn = *in, .mOut = *out };
 }
 
-std::optional<PressureStalls> pressureStalls(std::string_view pressure) {
-    // `some avg10=0.00 avg60=0.00 avg300=0.00 total=23007920`: the total is the line's last word.
-    const auto total = [&](const std::string_view kind) -> std::optional<std::chrono::microseconds> {
-        constexpr std::string_view word = " total=";
-        const std::optional<std::string_view> line = lineAfter(pressure, kind);
-        const std::size_t at = line.has_value() ? line->rfind(word) : std::string_view::npos;
-        if (at == std::string_view::npos) {
-            return std::nullopt;
-        }
-        const std::string_view number = line->substr(at + word.size());
-        std::int64_t microseconds = 0;
-        const std::from_chars_result read = std::from_chars(number.data(), number.data() + number.size(), microseconds);
-        if (read.ec != std::errc{} || read.ptr != number.data() + number.size() || microseconds < 0) {
-            return std::nullopt;
-        }
-        return std::chrono::microseconds(microseconds);
-    };
-    const std::optional<std::chrono::microseconds> some = total("some");
-    const std::optional<std::chrono::microseconds> full = total("full");
+namespace {
+/// The `total=` of the line `kind` starts: `some avg10=0.00 avg60=0.00 avg300=0.00 total=23007920`, its last word.
+std::optional<std::chrono::microseconds> pressureTotal(const std::string_view pressure, const std::string_view kind) {
+    constexpr std::string_view word = " total=";
+    const std::optional<std::string_view> line = lineAfter(pressure, kind);
+    const std::size_t at = line.has_value() ? line->rfind(word) : std::string_view::npos;
+    if (at == std::string_view::npos) {
+        return std::nullopt;
+    }
+    const std::string_view number = line->substr(at + word.size());
+    std::int64_t microseconds = 0;
+    const std::from_chars_result read = std::from_chars(number.data(), number.data() + number.size(), microseconds);
+    if (read.ec != std::errc{} || read.ptr != number.data() + number.size() || microseconds < 0) {
+        return std::nullopt;
+    }
+    return std::chrono::microseconds(microseconds);
+}
+
+/// `text` up to the line break the kernel ends an attribute with.
+std::string_view wordOf(const std::string_view text) {
+    return text.substr(0, text.find('\n'));
+}
+} // namespace
+
+std::optional<std::chrono::microseconds> pressureSome(const std::string_view pressure) {
+    return pressureTotal(pressure, "some");
+}
+
+std::optional<PressureStalls> pressureStalls(const std::string_view pressure) {
+    const std::optional<std::chrono::microseconds> some = pressureTotal(pressure, "some");
+    const std::optional<std::chrono::microseconds> full = pressureTotal(pressure, "full");
     if (!some.has_value() || !full.has_value()) {
         return std::nullopt;
     }
     return PressureStalls{ .mSome = *some, .mFull = *full };
+}
+
+std::optional<bool> onBattery(const std::span<const PowerSupply> supplies) {
+    bool hasBattery = false;
+    bool isFed = false;
+    for (const PowerSupply& supply : supplies) {
+        if (wordOf(supply.mScope) == "Device") {
+            continue;
+        }
+        const bool isBattery = wordOf(supply.mType) == "Battery";
+        hasBattery = hasBattery || isBattery;
+        // `2` is a supply online at a voltage it can change.
+        isFed = isFed || (!isBattery && !wordOf(supply.mOnline).empty() && wordOf(supply.mOnline) != "0");
+    }
+    return hasBattery ? std::optional(!isFed) : std::nullopt;
+}
+
+bool isHeldBack(const std::string_view profile) {
+    const std::string_view name = wordOf(profile);
+    return name == "low-power" || name == "cool" || name == "quiet";
 }
 
 IoCounts ioCounts(std::string_view io) {

@@ -5,12 +5,14 @@
 #include <utility>
 
 #include <components/common/time/clock.hpp>
+#include <components/common/vitals/frameshare.hpp>
 
 namespace MWRender {
 FrameLedger::Arrival FrameLedger::arrive(
     const Clock::time_point now,
     const AsideSpan& aside,
-    const Clock::duration held
+    const Clock::duration held,
+    const Common::FrameShare& share
 ) {
     assert(!mArrived.has_value() && "a frame of the world arrived inside another");
     mArrived = now;
@@ -35,6 +37,12 @@ FrameLedger::Arrival FrameLedger::arrive(
     arrival.mSpend.at(Rtx::Timing::Hidden) = Common::millisecondsOf(aside.mHidden);
     arrival.mSpend.at(Rtx::Timing::Sleep) = Common::millisecondsOf(held);
     arrival.mSpend.at(Rtx::Timing::Present) = Common::millisecondsOf(presents);
+    arrival.mSpend.at(Rtx::Timing::Ran) = Common::millisecondsOf(share.mRan);
+    arrival.mSpend.at(Rtx::Timing::Ready)
+        = Common::millisecondsOf(share.mReady.value_or(std::chrono::nanoseconds::zero()));
+    arrival.mSpend.at(Rtx::Timing::Named) = Common::millisecondsOf(share.mNamed);
+    arrival.mSpend.at(Rtx::Timing::Unnamed) = Common::millisecondsOf(share.unnamed());
+    arrival.mSpend.at(Rtx::Timing::Files) = Common::millisecondsOf(share.mInCalls);
     arrival.mClosed = mBehind->mSpend.closedBy(arrival.mSpend);
     return arrival;
 }

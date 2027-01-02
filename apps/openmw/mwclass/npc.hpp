@@ -97,10 +97,7 @@ public:
         const MWMechanics::DamageSourceType sourceType
     ) const override;
 
-    void getModelsToPreload(
-        const MWWorld::ConstPtr& ptr,
-        std::vector<VFS::Path::NormalizedView>& models
-    ) const override;
+    void getModelsToPreload(const MWWorld::ConstPtr& ptr, MWWorld::ModelsToPreload& models) const override;
     ///< Get a list of models to preload that this object may use (directly or indirectly). default implementation:
     ///< list getModel().
 

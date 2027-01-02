@@ -12,6 +12,7 @@ if(WIN32)
         localtimewin32.cpp
         memorywin32.cpp
         platformwin32.cpp
+        powerwin32.cpp
         processholdwin32.cpp
         processwin32.cpp
         sharedmemorywin32.cpp
@@ -39,6 +40,7 @@ elseif(LINUX)
         localtimeposix.cpp
         memorylinux.cpp
         platformposix.cpp
+        powerlinux.cpp
         processholdlinux.cpp
         processlinux.cpp
         sharedmemoryposix.cpp
@@ -68,6 +70,7 @@ openmw_add_library(
     DEPENDS
         openmw-common-bytes
         openmw-common-language
+        openmw-common-vitals
     PRIVATE_DEPENDS
         openmw-common-text
     LINKS
@@ -98,6 +101,7 @@ openmw_add_library(
         localtime.hpp
         memory.hpp
         platform.hpp
+        power.hpp
         process.hpp
         processhold.hpp
         sharedmemory.hpp

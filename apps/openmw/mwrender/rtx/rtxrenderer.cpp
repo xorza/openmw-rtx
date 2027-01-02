@@ -55,12 +55,14 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <components/common/time/clock.hpp>
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/convert/convert.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/debug/longeststage.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/framing/presentation.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
@@ -126,7 +128,9 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
     : Renderer(spec)
     , mThreads(spec.mThreads)
     , mDisk(spec.mDisk)
-    , mRun(run != nullptr ? run->mRun : mPlayed)
+    , mLongestStage(spec.mLongestStage)
+    , mVideoMemory(spec.mBoard)
+    , mRun(run != nullptr ? run->mRun : mPlayed.emplace(spec.mThreads, spec.mDisk, spec.mBoard))
     , mSetup(setup)
     , mWindow(
           RtxWindow::hasDisplay() ? std::optional(surfaceFlagsOf(setup.mBackend)) : std::nullopt,
@@ -989,8 +993,10 @@ void RtxRenderer::drawFrame(const SceneFrame& frame, const AsideSpan& aside) {
     // of the first traced frame after it reporting the whole gap.
     const std::chrono::steady_clock::time_point arrived = std::chrono::steady_clock::now();
     report.mArrived = arrived;
-    const FrameLedger::Arrival arrival = mTimes.arrive(arrived, aside, getLastHold(), frame.mPaused);
+    report.mShare = Common::ThreadVitals::ofThisThread()->takeFrameShare();
+    const FrameLedger::Arrival arrival = mTimes.arrive(arrived, aside, getLastHold(), report.mShare, frame.mPaused);
     report.mSpend = arrival.mSpend;
+    report.mClosed = arrival.mClosed;
 
     // The sky's own clock, stepped where the game stepped the dome's: every unpaused frame the
     // sky is on, whether or not this one is drawn.
@@ -1072,6 +1078,7 @@ void RtxRenderer::drawFrame(const SceneFrame& frame, const AsideSpan& aside) {
     // counts the frames it traced, and `RtxRun::frame` says why a count of answers is not that.
     if (traced) {
         mPhase.step(Phase::Run, Phase::Tracing);
+        report.mRefusals = mMirror.getScene().refusals().getMet();
         mRun.frame(describeContext(), report);
 
         // Once a second, which is how often `SessionTimes::addToTitle` closes one — and the window is
@@ -1159,6 +1166,7 @@ void RtxRenderer::handOver(const SceneFrame& frame, FrameReport& report) {
     Resource::MemoryArbiter& arbiter = getResources().getMemoryArbiter();
     arbiter.postDeviceHeld(mRenderer->getSystemHeld());
     mRenderer->setSystemBound(arbiter.getDeviceBound());
+    mVideoMemory.tell(mRenderer->getMemoryReport());
 
     if (handed.mKind == Rtx::SceneUpload::Kind::Rebuilt) {
         Log(Debug::Info) << "Ray tracing built " << mMirror.getScene().meshes().getRows().size() << " meshes into "
@@ -1246,6 +1254,7 @@ void RtxRenderer::trace(const SceneFrame& frame, Rtx::FrameRequest request, Fram
     report.mSpend.at(Rtx::Timing::Trace) = Common::millisecondsOf(std::chrono::steady_clock::now() - tracing);
 
     report.mWalked = mWalked;
+    report.mStage = mLongestStage.take();
     report.mHeldAtCrossing = std::exchange(mHeldAtCrossing, std::nullopt);
 }
 } // namespace MWRender

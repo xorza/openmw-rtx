@@ -11,6 +11,7 @@ openmw_add_library(
         openmw-pixels
         openmw-platform
     PRIVATE_DEPENDS
+        openmw-common-vitals
         openmw-common-bytes
         openmw-rtx-vulkan-shared
         openmw-crash-notes

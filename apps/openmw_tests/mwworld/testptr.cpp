@@ -181,8 +181,8 @@ TEST(MWWorldPtrTest, aLoadedCellStoreAnswersWhetherItHoldsAnIdWithoutWalkingItsR
 
     const ESM::RefId heldId = ESM::RefId(held.mId);
     const ESM::RefId otherId = ESM::RefId(other.mId);
-    EXPECT_TRUE(cellStore.hasId(heldId));
-    EXPECT_FALSE(cellStore.hasId(otherId));
+    EXPECT_TRUE(cellStore.mayHold(heldId, {}));
+    EXPECT_FALSE(cellStore.mayHold(otherId, {}));
     EXPECT_FALSE(cellStore.search(heldId).isEmpty());
     EXPECT_TRUE(cellStore.search(otherId).isEmpty());
 
@@ -192,7 +192,7 @@ TEST(MWWorldPtrTest, aLoadedCellStoreAnswersWhetherItHoldsAnIdWithoutWalkingItsR
     placed.mBaseObj = other.mId;
     const LiveCellRef<ESM4::Static> inserting(placed, &other);
     cellStore.insert(&inserting);
-    EXPECT_TRUE(cellStore.hasId(otherId)) << "an insert marks the merged refs, and the hashes with them";
+    EXPECT_TRUE(cellStore.mayHold(otherId, {})) << "an insert marks the merged refs, and the hashes with them";
     EXPECT_FALSE(cellStore.search(otherId).isEmpty());
 }
 } // namespace

@@ -20,7 +20,7 @@ std::string nameOf(std::uint32_t process) {
 
 SharedPage SharedPage::create(std::uint32_t process) {
     SharedPage page;
-    page.mMemory = Platform::SharedMemory::create(nameOf(process), sizeof(Heartbeat));
+    page.mMemory = Platform::SharedMemory::create(nameOf(process), sizeof(Shared));
     if (Heartbeat* const heartbeat = page.get()) {
         *heartbeat = Heartbeat{};
     }
@@ -70,7 +70,7 @@ std::optional<std::int32_t> SharedPage::getEnd() const {
 
 SharedPage SharedPage::open(std::uint32_t process) {
     SharedPage page;
-    page.mMemory = Platform::SharedMemory::open(nameOf(process), sizeof(Heartbeat));
+    page.mMemory = Platform::SharedMemory::open(nameOf(process), sizeof(Shared));
     return page;
 }
 

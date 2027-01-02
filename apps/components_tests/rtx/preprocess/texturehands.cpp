@@ -7,6 +7,7 @@
 #include <ios>
 #include <memory>
 #include <optional>
+#include <span>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -40,6 +41,7 @@
 #include <components/vfs/file.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
+#include <components/vitals/board.hpp>
 
 namespace Rtx {
 namespace {
@@ -402,7 +404,8 @@ TEST(RtxTextureHandsTest, aChainNotAdmittedDefersWhatCannotStandAsItsFile) {
     Threads::ThreadSystem threads(2);
     constexpr std::uint64_t gib = std::uint64_t{ 1 } << 30;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-    Resource::MemoryArbiter memory(budget, Resource::SystemSampler::Sources{});
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::MemoryArbiter memory(board, budget, Resource::SystemSampler::Sources{});
     memory.take(Resource::SystemReading{ .mAvailable = 0, .mHeapFree = 0, .mAt = {} });
     BufferPool pool(TextureHands::sPoolBytes);
     TextureHands hands(threads, nullptr, pool, &memory);
@@ -495,7 +498,8 @@ TEST(RtxTextureHandsTest, aRequestDeferredReadsNothingAndAFailedOneLeavesNoTexel
     Resource::releaseTexels(*header);
     const std::uint64_t held = budget.getHeld();
 
-    Resource::MemoryArbiter memory(budget, Resource::SystemSampler::Sources{});
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::MemoryArbiter memory(board, budget, Resource::SystemSampler::Sources{});
     memory.take(Resource::SystemReading{ .mAvailable = 0, .mHeapFree = 0, .mAt = {} });
     BufferPool pool(TextureHands::sPoolBytes);
     TextureHands hands(threads, nullptr, pool, &memory);

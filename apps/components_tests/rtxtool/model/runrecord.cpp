@@ -445,7 +445,7 @@ TEST(RtxRunRecordTest, eachFiguresPeakNamesTheStopThatFoundIt) {
     balmora.mHeld.mContent.mReader = Rtx::ReaderMemory{ .mLentBytes = 10 * sMiB, .mLentContentBytes = 5 * sMiB };
     vivec.mHeld.mContent.mReader = Rtx::ReaderMemory{ .mSpareBytes = 8 * sMiB };
     balmora.mHeld.mGame = GameHeld{ .mLoadedCells = 30 };
-    vivec.mHeld.mGame = GameHeld{ .mLoadedCells = 40, .mPreloadedCells = 1 };
+    vivec.mHeld.mGame = GameHeld{ .mLoadedCells = 40, .mMetCells = 41 };
     balmora.mHeld.mHost = balmoraHost;
     vivec.mHeld.mHost = vivecHost;
     record.add(balmora);
@@ -471,7 +471,7 @@ TEST(RtxRunRecordTest, eachFiguresPeakNamesTheStopThatFoundIt) {
         record.getReport().find(
             "\nthe ring held at most 6 meshes standing in no placement, 0.60 M "
             "vertices, at vivec\nthe reader held at most 10.0 MiB of room for 5.0 MiB "
-            "of models, at balmora\nthe game held at most 40 cell stores loaded, at "
+            "of models, at balmora\nthe game held at most 40 cells loaded, at "
             "vivec\n"
         ),
         std::string::npos
@@ -520,19 +520,19 @@ TEST(RtxRunRecordTest, aSaveAddsWhatTheRecordGainedALineEach) {
         // written then would state the whole record's extents and reconstruction before any stop filled
         // them.
         RunRecord record(threads, disk);
-        record.count(FindingCounts{ .mFaults = 1, .mCosts = 0, .mExpected = 0 });
+        record.count(FindingCounts{ .mFaults = 1, .mCosts = 0, .mSigns = 0, .mExpected = 0 });
         record.save(request);
         EXPECT_FALSE(std::filesystem::exists(std::get<Flies>(request.mPurpose).mFiles.mJson))
             << "a save ahead of the first place wrote";
-        record.count(FindingCounts{ .mFaults = 0, .mCosts = 0, .mExpected = 0 });
+        record.count(FindingCounts{ .mFaults = 0, .mCosts = 0, .mSigns = 0, .mExpected = 0 });
         record.add(placeAt("leg-1"));
-        record.count(FindingCounts{ .mFaults = 0, .mCosts = 2, .mExpected = 0 });
+        record.count(FindingCounts{ .mFaults = 0, .mCosts = 2, .mSigns = 0, .mExpected = 0 });
         record.save(request);
         record.save(request);
         record.add(placeAt("leg-2"));
         record.save(request);
         record.add(placeAt("leg-3"));
-        record.count(FindingCounts{ .mFaults = 1, .mCosts = 2, .mExpected = 0 });
+        record.count(FindingCounts{ .mFaults = 1, .mCosts = 2, .mSigns = 0, .mExpected = 0 });
         record.finish(request);
         EXPECT_NE(
             record.getReport().find(

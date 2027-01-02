@@ -9,6 +9,7 @@ openmw_add_library(
         openmw-rtx-vulkan-device-queue
         openmw-rtx-vulkan-pipeline
     PRIVATE_DEPENDS
+        openmw-common-vitals
         openmw-rtx-frame
         openmw-rtx-shaders
         openmw-rtx-vulkan-device

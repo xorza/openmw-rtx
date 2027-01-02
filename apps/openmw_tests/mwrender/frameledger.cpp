@@ -5,6 +5,7 @@
 
 #include <apps/openmw/mwrender/framesaside.hpp>
 #include <apps/openmw/mwrender/rtx/frame/frameledger.hpp>
+#include <components/common/vitals/frameshare.hpp>
 #include <components/rtx/renderer/framespend.hpp>
 
 namespace MWRender {
@@ -28,7 +29,9 @@ Rtx::FrameSpend worked(const Rtx::FrameSpend& arrived, const double walkMs) {
 /// at 1012, its present 2; the second arrives at 1080 through 40 ms of the interface's frames, 6 of them
 /// presents, and 15 hidden, held 3 by the pacer: 1080 − 1012 − 40 − 15 = 13 of update, 40 − 6 = 34 of the
 /// interface, a frame of 1080 − 1000 = 80 and 2 + 6 = 8 presented. The frame it closes is the first's own
-/// walk under the second's frame, update, interface, hidden and sleep.
+/// walk under the second's frame, update, interface, hidden and sleep, and under the states of its thread: 20 ran,
+/// 7 ready and 48 in waits leave 80 − 75 = 5 unnamed, and the 9 in
+/// calls are a share of them all.
 TEST(RtxFrameLedgerTest, theFirstArrivalIsNoughtAndTheSecondClosesIt) {
     const FrameLedger::Clock::time_point origin{ std::chrono::hours(1000) };
     FrameLedger ledger;
@@ -36,7 +39,7 @@ TEST(RtxFrameLedgerTest, theFirstArrivalIsNoughtAndTheSecondClosesIt) {
 
     const FrameLedger::Arrival first = ledger.arrive(
         origin + milliseconds(1000), AsideSpan{ .mInterface = milliseconds(700), .mHidden = milliseconds(50) },
-        milliseconds(4)
+        milliseconds(4), Common::FrameShare{ .mTook = milliseconds(900), .mRan = milliseconds(900) }
     );
     EXPECT_EQ(first.mSpend.mMs, Rtx::FrameSpend{}.mMs);
     EXPECT_FALSE(first.mClosed.has_value());
@@ -46,7 +49,12 @@ TEST(RtxFrameLedgerTest, theFirstArrivalIsNoughtAndTheSecondClosesIt) {
     ledger.addInterfacePresent(milliseconds(2));
     const FrameLedger::Arrival second = ledger.arrive(
         origin + milliseconds(1080), AsideSpan{ .mInterface = milliseconds(40), .mHidden = milliseconds(15) },
-        milliseconds(3)
+        milliseconds(3),
+        Common::FrameShare{ .mTook = milliseconds(80),
+            .mRan = milliseconds(20),
+            .mReady = milliseconds(7),
+            .mNamed = milliseconds(48),
+            .mInCalls = milliseconds(9) }
     );
     Rtx::FrameSpend arrived;
     arrived.at(Timing::Frame) = 80.0;
@@ -55,6 +63,11 @@ TEST(RtxFrameLedgerTest, theFirstArrivalIsNoughtAndTheSecondClosesIt) {
     arrived.at(Timing::Hidden) = 15.0;
     arrived.at(Timing::Sleep) = 3.0;
     arrived.at(Timing::Present) = 8.0;
+    arrived.at(Timing::Ran) = 20.0;
+    arrived.at(Timing::Ready) = 7.0;
+    arrived.at(Timing::Named) = 48.0;
+    arrived.at(Timing::Unnamed) = 5.0;
+    arrived.at(Timing::Files) = 9.0;
     EXPECT_EQ(second.mSpend.mMs, arrived.mMs);
 
     Rtx::FrameSpend closed = arrived;
@@ -65,7 +78,7 @@ TEST(RtxFrameLedgerTest, theFirstArrivalIsNoughtAndTheSecondClosesIt) {
 
     // And the gap after it starts from nothing carried: no interface present, and the frame's own alone.
     ledger.leave(origin + milliseconds(1090), milliseconds(1), worked(second.mSpend, 7.0));
-    const FrameLedger::Arrival third = ledger.arrive(origin + milliseconds(1100), AsideSpan{}, milliseconds(0));
+    const FrameLedger::Arrival third = ledger.arrive(origin + milliseconds(1100), AsideSpan{}, milliseconds(0), {});
     EXPECT_EQ(third.mSpend.at(Timing::Update), 10.0);
     EXPECT_EQ(third.mSpend.at(Timing::Interface), 0.0);
     EXPECT_EQ(third.mSpend.at(Timing::Frame), 20.0);
@@ -83,7 +96,7 @@ TEST(RtxFrameLedgerTest, aFrameCarriesOneFramesPresentThoughTheFramesBehindItTra
     FrameLedger ledger;
     for (std::int64_t frame = 0; frame < 4; ++frame) {
         const FrameLedger::Arrival arrival
-            = ledger.arrive(origin + milliseconds(10 * frame), AsideSpan{}, milliseconds(0));
+            = ledger.arrive(origin + milliseconds(10 * frame), AsideSpan{}, milliseconds(0), {});
         EXPECT_EQ(arrival.mSpend.at(Timing::Present), frame == 0 ? 0.0 : 3.0) << "frame " << frame;
         EXPECT_EQ(arrival.mSpend.at(Timing::Frame), frame == 0 ? 0.0 : 10.0) << "frame " << frame;
         EXPECT_EQ(arrival.mSpend.at(Timing::Update), frame == 0 ? 0.0 : 5.0) << "frame " << frame;

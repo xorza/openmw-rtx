@@ -9,7 +9,20 @@ target_sources(
         rtx/base/error.cpp
         common/math/halffloat.cpp
         common/locking/condition.cpp
+        common/locking/lockorder.cpp
         common/locking/mutex.cpp
+        common/vitals/label.cpp
+        common/vitals/roletallies.cpp
+        common/vitals/deedlog.cpp
+        common/vitals/threadvitals.cpp
+        common/vitals/timespread.cpp
+        common/text/cut.cpp
+        startup/logcounter.cpp
+        vitals/board.cpp
+        vitals/describe.cpp
+        vitals/watch/machine.cpp
+        vitals/watch/useflags.cpp
+        vitals/watch/teller.cpp
         common/containers/leasedpool.cpp
         common/containers/steadymap.cpp
         common/containers/classanswers.cpp
@@ -160,9 +173,10 @@ target_sources(
         rtxtool/model/cruise.cpp
         rtxtool/model/film.cpp
         rtxtool/model/finding.cpp
+        rtxtool/model/framejudge.cpp
         rtxtool/model/heapdescription.cpp
-        rtxtool/model/logtally.cpp
         rtxtool/model/legselection.cpp
+        rtxtool/model/frametraces.cpp
         rtxtool/model/longestframes.cpp
         rtxtool/model/longestkept.cpp
         rtxtool/model/measurewindow.cpp

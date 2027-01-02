@@ -5,11 +5,48 @@
 #include <mutex>
 #include <utility>
 
+#include <components/platform/process.hpp>
+#include <components/vitals/board.hpp>
+#include <components/vitals/limit.hpp>
+
 #include "cachebudget.hpp"
 
 namespace Resource {
-MemoryArbiter::MemoryArbiter(CacheBudget& budget, SystemSampler::Sources sources)
+MemoryArbiter::Figures::Figures(Vitals::Board& board)
+    : mAvailable(board.addFigure("memory available", Vitals::Unit::Bytes, Vitals::Kind::Level))
+    , mGame(board.addFigure("this game", Vitals::Unit::Bytes, Vitals::Kind::Level))
+    , mHeapFree(board.addFigure("heap free", Vitals::Unit::Bytes, Vitals::Kind::Level))
+    , mCaches(board.addFigure("caches", Vitals::Unit::Bytes, Vitals::Kind::Level))
+    , mBudget(board.addFigure("caches' budget", Vitals::Unit::Bytes, Vitals::Kind::Level))
+    , mReloaded(board.addFigure("cache entries loaded again", Vitals::Unit::Number, Vitals::Kind::Total)) {
+    using Side = Vitals::Limit::Side;
+    constexpr double gibibyte = 1024.0 * 1024.0 * 1024.0;
+    board.addLimit(
+        { .mFigure = mAvailable,
+            .mSide = Side::Under,
+            .mBound = gibibyte,
+            .mFor = std::chrono::seconds(5),
+            .mFlag = &sMemoryLow }
+    );
+    board.addLimit(
+        { .mFigure = mAvailable,
+            .mSide = Side::Under,
+            .mBound = gibibyte / 4.0,
+            .mFor = std::chrono::seconds(2),
+            .mFlag = &sMemoryOut }
+    );
+    board.addLimit(
+        { .mFigure = mReloaded,
+            .mSide = Side::Over,
+            .mBound = 50.0,
+            .mFor = std::chrono::seconds(3),
+            .mFlag = &sCacheThrash }
+    );
+}
+
+MemoryArbiter::MemoryArbiter(Vitals::Board& board, CacheBudget& budget, SystemSampler::Sources sources)
     : mBudget(budget)
+    , mFigures(board)
     , mSampler(std::move(sources)) {}
 
 void MemoryArbiter::tick(const std::chrono::steady_clock::time_point now) {
@@ -23,6 +60,12 @@ void MemoryArbiter::tick(const std::chrono::steady_clock::time_point now) {
         mSlowestRead = std::max(mSlowestRead, took);
     }
     take(reading);
+
+    if (const std::optional<Platform::Process::MemoryHeld> held = Platform::Process::memoryHeld(); held.has_value()) {
+        mFigures.mGame.set(static_cast<double>(held->anonymousBytes()));
+    }
+    mFigures.mCaches.set(static_cast<double>(mBudget.getHeld()));
+    mFigures.mReloaded.set(static_cast<double>(mBudget.getReloaded()));
 }
 
 void MemoryArbiter::postDeviceHeld(const std::optional<std::uint64_t> held) {
@@ -60,5 +103,11 @@ void MemoryArbiter::take(const SystemReading& reading) {
     }
     mBudget.yieldTo(claim);
     mBudget.setBytes(CacheBudget::derive(reading.mAvailable, mBudget.getHeld(), reading.mHeapFree));
+
+    mFigures.mHeapFree.set(static_cast<double>(reading.mHeapFree));
+    if (reading.mAvailable.has_value()) {
+        mFigures.mAvailable.set(static_cast<double>(*reading.mAvailable));
+        mFigures.mBudget.set(static_cast<double>(mBudget.getBytes()));
+    }
 }
 } // namespace Resource

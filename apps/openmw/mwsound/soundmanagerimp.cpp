@@ -369,7 +369,7 @@ void SoundManager::say(const MWWorld::ConstPtr& ptr, VFS::Path::NormalizedView f
         return;
     }
 
-    mSaySoundsQueue.emplace(ptr.mRef, SaySound{ ptr.mCell, std::move(sound) });
+    mSaySoundsQueue.emplace(ptr.mRef, SaySound{ ptr.mCell, MWWorld::CellHold(ptr), std::move(sound) });
 }
 
 float SoundManager::getSaySoundLoudness(const MWWorld::ConstPtr& ptr) const {
@@ -398,7 +398,7 @@ void SoundManager::say(VFS::Path::NormalizedView filename) {
         return;
     }
 
-    mActiveSaySounds.emplace(nullptr, SaySound{ nullptr, std::move(sound) });
+    mActiveSaySounds.emplace(nullptr, SaySound{ nullptr, {}, std::move(sound) });
 }
 
 bool SoundManager::sayDone(const MWWorld::ConstPtr& ptr) const {
@@ -619,7 +619,7 @@ Sound* SoundManager::playSound3D(
     Sound* result = sound.get();
     auto it = mActiveSounds.find(ptr.mRef);
     if (it == mActiveSounds.end()) {
-        it = mActiveSounds.emplace(ptr.mRef, ActiveSound{ ptr.mCell, {} }).first;
+        it = mActiveSounds.emplace(ptr.mRef, ActiveSound{ ptr.mCell, MWWorld::CellHold(ptr), {} }).first;
     }
     it->second.mList.emplace_back(std::move(sound), sfx);
     mSoundBuffers.use(*sfx);
@@ -1437,14 +1437,17 @@ void SoundManager::updatePtr(const MWWorld::ConstPtr& old, const MWWorld::ConstP
     auto snditer = mActiveSounds.find(old.mRef);
     if (snditer != mActiveSounds.end()) {
         snditer->second.mCell = updated.mCell;
+        snditer->second.mHold = MWWorld::CellHold(updated);
     }
 
     if (const auto it = mSaySoundsQueue.find(old.mRef); it != mSaySoundsQueue.end()) {
         it->second.mCell = updated.mCell;
+        it->second.mHold = MWWorld::CellHold(updated);
     }
 
     if (const auto it = mActiveSaySounds.find(old.mRef); it != mActiveSaySounds.end()) {
         it->second.mCell = updated.mCell;
+        it->second.mHold = MWWorld::CellHold(updated);
     }
 }
 

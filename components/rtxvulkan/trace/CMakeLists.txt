@@ -17,6 +17,7 @@ openmw_add_library(
         openmw-rtx-vulkan-device-queue
         openmw-threads
     PRIVATE_DEPENDS
+        openmw-common-vitals
         openmw-common-math
         openmw-rtx-vulkan-device-bringup
         openmw-rtx-vulkan-device-diagnostics

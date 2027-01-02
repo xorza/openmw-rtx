@@ -109,6 +109,26 @@ public:
         return hasData(cellOf(centre, worldspace));
     }
 
+    void fillPositions(
+        const std::int32_t lod,
+        const float size,
+        const osg::Vec2f& centre,
+        const ESM::RefId worldspace,
+        osg::Vec3Array& positions
+    ) override {
+        EXPECT_EQ(lod, 0) << "the ring reads every cell at full detail";
+        EXPECT_EQ(size, 1.0f) << "and one cell at a time";
+        EXPECT_TRUE(hasData(cellOf(centre, worldspace))) << "a cell with no record is not filled";
+
+        positions.resize(static_cast<std::size_t>(sVerts) * sVerts);
+        for (std::int32_t column = 0; column < sVerts; ++column) {
+            for (std::int32_t row = 0; row < sVerts; ++row) {
+                positions[static_cast<std::size_t>(column) * sVerts + static_cast<std::size_t>(row)]
+                    = positionAt(column, row);
+            }
+        }
+    }
+
     void fillVertexBuffers(
         const std::int32_t lod,
         const float size,
@@ -118,11 +138,7 @@ public:
         osg::Vec3Array& normals,
         osg::Vec4ubArray& colours
     ) override {
-        EXPECT_EQ(lod, 0) << "the ring reads every cell at full detail";
-        EXPECT_EQ(size, 1.0f) << "and one cell at a time";
-        EXPECT_TRUE(hasData(cellOf(centre, worldspace))) << "a cell with no record is not filled";
-
-        positions.resize(static_cast<std::size_t>(sVerts) * sVerts);
+        fillPositions(lod, size, centre, worldspace, positions);
         normals.resize(positions.size());
         colours.resize(positions.size());
 
@@ -131,7 +147,6 @@ public:
         for (std::int32_t column = 0; column < sVerts; ++column) {
             for (std::int32_t row = 0; row < sVerts; ++row) {
                 const std::size_t at = static_cast<std::size_t>(column) * sVerts + static_cast<std::size_t>(row);
-                positions[at] = positionAt(column, row);
                 normals[at] = osg::Vec3f(0.0f, 0.0f, 1.0f);
                 colours[at] = colourAt(column, row, cell);
             }

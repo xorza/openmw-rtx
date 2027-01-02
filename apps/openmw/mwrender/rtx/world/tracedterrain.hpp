@@ -170,10 +170,6 @@ private:
     /// The rasterizer's own triangles over a cell's vertices, shared by every grid.
     Terrain::BufferCache mBuffers;
 
-    /// What the storage writes beside the positions and a ray never reads, refilled per cell.
-    osg::ref_ptr<osg::Vec3Array> mNormals;
-    osg::ref_ptr<osg::Vec4ubArray> mColours;
-
     /// The standing grids, searched by cell: a ring's worth, and a vector because a map allocated
     /// a node for every cell that arrived.
     std::vector<CellGrid> mCells;

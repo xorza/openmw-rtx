@@ -82,6 +82,7 @@ void handleJump(const MWWorld::Ptr& ptr) {
 namespace MWPhysics {
 PhysicsSystem::PhysicsSystem(
     Threads::ThreadSystem& threads,
+    Vitals::Board& board,
     Resource::ResourceSystem* resourceSystem,
     std::unique_ptr<btIDebugDraw> debugDrawer,
     GetNodeTransformRelativeToBase getNodeTransformRelativeToBase
@@ -95,6 +96,7 @@ PhysicsSystem::PhysicsSystem(
           )
       )
     , mResourceSystem(resourceSystem)
+    , mVitals(board)
     , mDebugDrawer(std::move(debugDrawer))
     , mGetNodeTransformRelativeToBase(std::move(getNodeTransformRelativeToBase)) {
     mResourceSystem->addResourceManager(mShapeManager.get());
@@ -464,12 +466,6 @@ void PhysicsSystem::updatePtr(const MWWorld::Ptr& old, const MWWorld::Ptr& updat
             actor->setStandingOnPtr(updated);
         }
     }
-
-    for (auto& [_, projectile] : mProjectiles) {
-        if (projectile->getCaster() == old) {
-            projectile->setCaster(updated);
-        }
-    }
 }
 
 Actor* PhysicsSystem::getActor(const MWWorld::Ptr& ptr) {
@@ -691,7 +687,7 @@ void PhysicsSystem::stepSimulation(
         std::vector<Simulation>& simulations = mSimulations[mSimulationsCounter++ % mSimulations.size()];
         prepareSimulation(mTimeAccum >= mPhysicsDt, simulations);
         // modifies mTimeAccum
-        mTaskScheduler->applyQueuedMovements(mTimeAccum, simulations, statsEpoch, frameNumber, stats);
+        mVitals.tell(mTaskScheduler->applyQueuedMovements(mTimeAccum, simulations, statsEpoch, frameNumber, stats));
     }
 }
 

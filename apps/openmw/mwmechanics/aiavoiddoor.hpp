@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+#include <apps/openmw/mwworld/ptr.hpp>
+
 #include "typedaipackage.hpp"
 
 namespace MWMechanics {
@@ -12,7 +14,7 @@ namespace MWMechanics {
 class AiAvoidDoor final : public TypedAiPackage<AiAvoidDoor> {
 public:
     /// Avoid door until the door is fully open
-    explicit AiAvoidDoor(const MWWorld::ConstPtr& doorPtr);
+    explicit AiAvoidDoor(const MWWorld::SafePtr& door);
 
     bool execute(
         const MWWorld::Ptr& actor,
@@ -33,7 +35,7 @@ public:
 
 private:
     float mDuration = 1;
-    const MWWorld::ConstPtr mDoorPtr;
+    MWWorld::SafePtr mDoor;
     osg::Vec3f mLastPos;
     std::int32_t mDirection = 0;
 

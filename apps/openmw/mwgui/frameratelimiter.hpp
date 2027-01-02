@@ -3,6 +3,8 @@
 #include <chrono>
 #include <thread>
 
+#include <components/common/vitals/threadvitals.hpp>
+
 namespace MWGui {
 class FrameRateLimiter {
 public:
@@ -21,6 +23,7 @@ public:
         const auto passed = now - mLastMeasurement;
         const auto left = mMaxFrameDuration - passed;
         if (left > left.zero()) {
+            const Common::WaitScope waited("frame limiter");
             std::this_thread::sleep_for(left);
             mLastMeasurement = now + left;
             mLastFrameDuration = mMaxFrameDuration;

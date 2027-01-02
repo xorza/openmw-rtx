@@ -49,9 +49,7 @@ void addSheaths(const MWWorld::ESMStore& store, const VFS::Manager& vfs, std::ve
         if (record.mModel.empty()) {
             continue;
         }
-        const VFS::Path::Normalized sheath(
-            addSuffixBeforeExtension(Resource::correctMeshPath(record.mModel.getNormalized()), "_sh")
-        );
+        const VFS::Path::Normalized sheath = getSheathedModel(Resource::correctMeshPath(record.mModel.getNormalized()));
         if (vfs.exists(sheath)) {
             into.emplace_back(sheath.value());
         }

@@ -235,14 +235,14 @@ sol::table initMWScriptBindings(const Context& context) {
         if (s.mObj) {
             return s.mObj;
         }
-        const MWScript::GlobalScriptDesc* script
+        MWScript::GlobalScriptDesc* const script
             = MWBase::Environment::get().getScriptManager()->getGlobalScripts().getScriptIfPresent(s.mId);
         if (!script) {
             throw std::runtime_error("Invalid MWScriptRef");
         }
-        const MWWorld::Ptr* ptr = script->getPtrIfPresent();
-        if (ptr && !ptr->isEmpty()) {
-            return GObject(*ptr);
+        const MWWorld::Ptr target = script->findTarget();
+        if (!target.isEmpty()) {
+            return GObject(target);
         }
         return sol::nullopt;
     });

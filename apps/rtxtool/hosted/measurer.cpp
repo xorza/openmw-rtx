@@ -68,27 +68,25 @@ namespace {
 /// lift, a menu, lifts within a frame or two, so a pause that outlasts a hundred times that is one it cannot.
 constexpr float sPauseSeconds = 2.0f;
 
-/// What the game holds beside the renderer now: a walk of every cell store it made.
 GameHeld readGameHeld() {
-    GameHeld held;
-    MWWorld::WorldModel& model = *MWBase::Environment::get().getWorldModel();
-    model.forEachLoadedCellStore([&](const MWWorld::CellStore& store) {
-        held.mLoadedCells += store.getState() == MWWorld::CellStore::State_Loaded ? 1 : 0;
-        held.mPreloadedCells += store.getState() == MWWorld::CellStore::State_Preloaded ? 1 : 0;
-    });
-    return held;
+    const MWWorld::WorldModel& model = *MWBase::Environment::get().getWorldModel();
+    return GameHeld{ .mLoadedCells = static_cast<std::uint32_t>(model.getLoadedCells().size()),
+        .mMetCells = static_cast<std::uint32_t>(model.getCellCount()) };
 }
 } // namespace
 
 Measurer::Measurer(
     Threads::ThreadSystem& threads,
     Disk::FileSystem& disk,
+    const Disk::FileSystem& gameDisk,
     const SessionRequest& request,
     RunRecord& record
 )
     : mDisk(disk)
     , mRequest(request)
     , mRecord(record)
+    , mThreadsUse(threads)
+    , mDiskUse(gameDisk)
     , mProfiling(request.mPerfControl)
     , mCardWatch(threads, disk)
     , mCounters(disk) {}
@@ -489,6 +487,8 @@ BenchPlace Measurer::finish(
         header.mWarmup = stop.mSchedule.mSpec.getWarmup(step);
     }
 
+    place.mDisk = mDiskUse.take();
+
     // Summarised ahead of the writer, whose checks read the zones, and kept for the place.
     const std::span<const GpuZone> zones = mProgress.mGpu.summariseZones();
 
@@ -505,6 +505,7 @@ BenchPlace Measurer::finish(
             .mHold = mProgress.mHold,
             .mHoldAskedMs = mRequest.mSetup.mRun.mProfile.mStressOverlapMs,
             .mNotFinite = mProgress.mNotFinite,
+            .mDisk = place.mDisk,
             .mTexturesRefusedBefore = mTexturesRefused,
         },
         mRecord, mRecord.getShelf()
@@ -549,6 +550,7 @@ BenchPlace Measurer::finish(
         .mDevice = renderer.getTraffic(),
         .mStore = report.mWalked.mStore,
         .mCaches = caches.mAsked };
+    place.mThreads = mThreadsUse.take();
     place.mSampleMs = Common::millisecondsOf(std::chrono::steady_clock::now() - sampling);
     place.mGpu.assign(zones.begin(), zones.end());
     place.mCounterNames.assign(mProgress.mGpu.counterNames().begin(), mProgress.mGpu.counterNames().end());

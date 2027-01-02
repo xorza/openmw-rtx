@@ -341,11 +341,8 @@ void recNameSwitcher(MWWorld::CellRefList<RecordType>& store, ESM::RecNameInts r
 
 // helper function for forEachInternal
 template <class Visitor, class List>
-bool forEachImp(Visitor& visitor, List& list, MWWorld::CellStore& cellStore, bool includeDeleted) {
+bool forEachImp(Visitor& visitor, List& list, MWWorld::CellStore& cellStore) {
     for (auto& v : list.mList) {
-        if (!includeDeleted && !MWWorld::CellStore::isAccessible(v.mData, v.mRef)) {
-            continue;
-        }
         if (!visitor(MWWorld::Ptr(&v, &cellStore))) {
             return false;
         }
@@ -356,6 +353,18 @@ bool forEachImp(Visitor& visitor, List& list, MWWorld::CellStore& cellStore, boo
 
 namespace MWWorld {
 namespace {
+std::size_t hashId(const ESM::RefId& id) {
+    return std::hash<ESM::RefId>{}(id);
+}
+
+/// Whether the content puts one of `id` in an ESM4 cell, of which no table says so.
+bool isPlacedIn(const ESM::RefId& id, const ESM4::Cell& cell, const ESMStore& store) {
+    const auto isOfId = [&](const auto* const reference) { return reference->mBaseObj == id; };
+    return std::ranges::any_of(store.get<ESM4::Reference>().getByCell(cell.mId), isOfId)
+        || std::ranges::any_of(store.get<ESM4::ActorCharacter>().getByCell(cell.mId), isOfId)
+        || std::ranges::any_of(store.get<ESM4::ActorCreature>().getByCell(cell.mId), isOfId);
+}
+
 template <class T>
 bool isEnabled(const T& ref, const ESMStore& store) {
     if (ref.mEsp.parent.isZeroOrUnset()) {
@@ -386,25 +395,22 @@ struct CellStoreImp {
     CellStoreTuple mRefLists;
 
     template <typename T>
-    static void assignStoreToIndex(CellStore& stores, CellRefList<T>& refList) {
+    static void assignStoreToIndex(std::vector<CellRefListBase*>& lists, CellRefList<T>& refList) {
         const std::size_t storeIndex = CellStore::getTypeIndex<T>();
-        if (stores.mCellRefLists.size() <= storeIndex) {
-            stores.mCellRefLists.resize(storeIndex + 1);
+        if (lists.size() <= storeIndex) {
+            lists.resize(storeIndex + 1);
         }
-
-        assert(&refList == &std::get<CellRefList<T>>(stores.mCellStoreImp->mRefLists));
-
-        stores.mCellRefLists[storeIndex] = &refList;
+        lists[storeIndex] = &refList;
     }
 
     // listing only objects owned by this cell. Internal use only, you probably want to use forEach() so that moved
     // objects are accounted for.
     template <class Visitor>
-    static bool forEachInternal(Visitor& visitor, MWWorld::CellStore& cellStore, bool includeDeleted) {
+    static bool forEachInternal(Visitor& visitor, MWWorld::CellStore& cellStore) {
         bool returnValue = true;
 
-        MWWorld::tupleForEach(cellStore.mCellStoreImp->mRefLists, [&](auto& store) {
-            returnValue = returnValue && forEachImp(visitor, store, cellStore, includeDeleted);
+        MWWorld::tupleForEach(cellStore.loaded().mCellStoreImp->mRefLists, [&](auto& store) {
+            returnValue = returnValue && forEachImp(visitor, store, cellStore);
         });
 
         return returnValue;
@@ -480,26 +486,36 @@ static bool operator==(const LiveCellRef<X>& ref, std::int32_t pRefnum) {
 // NOLINTEND(misc-use-anonymous-namespace)
 
 Ptr CellStore::getCurrentPtr(LiveCellRefBase* ref) {
-    auto found = mMovedToAnotherCell.find(ref);
-    if (found != mMovedToAnotherCell.end()) {
+    const MovedRefTracker& moved = loaded().mMovedToAnotherCell;
+    const auto found = moved.find(ref);
+    if (found != moved.end()) {
         return Ptr(ref, found->second);
     }
     return Ptr(ref, this);
 }
 
 void CellStore::moveFrom(const Ptr& object, CellStore* from) {
-    if (mState != State_Loaded) {
-        load();
+    mHasState = true;
+    if (mLoaded == nullptr) {
+        // What is owned here is loaded with this cell, so the object is another's, which it is fetched from.
+        if (std::ranges::find(mKept.mOrigins, from) == mKept.mOrigins.end()) {
+            mKept.mOrigins.push_back(from);
+        }
+        const std::size_t name = hashId(object.getCellRef().getRefId());
+        const auto place = std::ranges::lower_bound(mKept.mAddedIdHashes, name);
+        if (place == mKept.mAddedIdHashes.end() || *place != name) {
+            mKept.mAddedIdHashes.insert(place, name);
+        }
+        return;
     }
 
-    mHasState = true;
-    auto found = mMovedToAnotherCell.find(object.getBase());
-    if (found != mMovedToAnotherCell.end()) {
+    auto found = mLoaded->mMovedToAnotherCell.find(object.getBase());
+    if (found != mLoaded->mMovedToAnotherCell.end()) {
         // A cell we had previously moved an object to is returning it to us.
         assert(found->second == from);
-        mMovedToAnotherCell.erase(found);
+        mLoaded->mMovedToAnotherCell.erase(found);
     } else {
-        mMovedHere.insert(std::make_pair(object.getBase(), from));
+        mLoaded->mMovedHere.insert(std::make_pair(object.getBase(), from));
     }
     requestMergedRefsUpdate();
 }
@@ -509,24 +525,20 @@ MWWorld::Ptr CellStore::moveTo(const Ptr& object, CellStore* cellToMoveTo) {
         throw std::runtime_error("moveTo: object is already in this cell");
     }
 
-    // We assume that *this is in State_Loaded since we could hardly have reference to a live object otherwise.
-    if (mState != State_Loaded) {
-        throw std::runtime_error(
-            "moveTo: can't move object from a non-loaded cell (how did you get this object anyway?)"
-        );
-    }
+    // What came from another cell is found by its number while this one is let go.
+    load();
 
     MWBase::Environment::get().getWorldModel()->registerPtr(MWWorld::Ptr(object.getBase(), cellToMoveTo));
 
-    auto found = mMovedHere.find(object.getBase());
-    if (found != mMovedHere.end()) {
+    auto found = mLoaded->mMovedHere.find(object.getBase());
+    if (found != mLoaded->mMovedHere.end()) {
         // Special case - object didn't originate in this cell
         // Move it back to its original cell first
         CellStore* originalCell = found->second;
         assert(originalCell != this);
         originalCell->moveFrom(object, this);
 
-        mMovedHere.erase(found);
+        mLoaded->mMovedHere.erase(found);
 
         // Now that object is back to its rightful owner, we can move it
         if (cellToMoveTo != originalCell) {
@@ -538,7 +550,7 @@ MWWorld::Ptr CellStore::moveTo(const Ptr& object, CellStore* cellToMoveTo) {
     }
 
     cellToMoveTo->moveFrom(object, this);
-    mMovedToAnotherCell.insert(std::make_pair(object.getBase(), cellToMoveTo));
+    mLoaded->mMovedToAnotherCell.insert(std::make_pair(object.getBase(), cellToMoveTo));
 
     requestMergedRefsUpdate();
     return MWWorld::Ptr(object.getBase(), cellToMoveTo);
@@ -578,79 +590,159 @@ private:
 } // namespace
 
 void CellStore::requestMergedRefsUpdate() {
-    mRechargingItemsUpToDate = false;
-    mMergedRefsNeedsUpdate = true;
+    Loaded& references = loaded();
+    references.mRechargingItemsUpToDate = false;
+    references.mMergedRefsNeedsUpdate = true;
 }
 
-void CellStore::updateMergedRefs(bool includeDeleted) const {
-    mMergedRefs.clear();
-    MergeVisitor visitor(mMergedRefs, mMovedHere, mMovedToAnotherCell);
-    CellStoreImp::forEachInternal(visitor, const_cast<CellStore&>(*this), includeDeleted);
+void CellStore::updateMergedRefs() {
+    Loaded& references = loaded();
+    references.mMergedRefs.clear();
+    MergeVisitor visitor(references.mMergedRefs, references.mMovedHere, references.mMovedToAnotherCell);
+    CellStoreImp::forEachInternal(visitor, *this);
     visitor.merge();
 
-    mMergedIdHashes.clear();
-    mMergedIdHashes.reserve(mMergedRefs.size());
-    for (const LiveCellRefBase* ref : mMergedRefs) {
-        mMergedIdHashes.push_back(std::hash<ESM::RefId>{}(ref->mRef.getRefId()));
+    references.mMergedIdHashes.clear();
+    references.mMergedIdHashes.reserve(references.mMergedRefs.size());
+    for (const LiveCellRefBase* ref : references.mMergedRefs) {
+        if (isAccessible(ref->mData, ref->mRef)) {
+            references.mMergedIdHashes.push_back(hashId(ref->mRef.getRefId()));
+        }
     }
-    std::ranges::sort(mMergedIdHashes);
+    std::ranges::sort(references.mMergedIdHashes);
 
-    mMergedRefsNeedsUpdate = false;
+    references.mMergedRefsNeedsUpdate = false;
 }
 
 bool CellStore::movedHere(const MWWorld::Ptr& ptr) const {
-    if (ptr.isEmpty()) {
-        return false;
-    }
-
-    if (mMovedHere.contains(ptr.getBase())) {
-        return true;
-    }
-
-    return false;
+    return !ptr.isEmpty() && loaded().mMovedHere.contains(ptr.getBase());
 }
+
+CellStore::Loaded::Loaded()
+    : mCellStoreImp(std::make_unique<CellStoreImp>()) {
+    std::apply(
+        [this](auto&... x) { (CellStoreImp::assignStoreToIndex(mCellRefLists, x), ...); }, mCellStoreImp->mRefLists
+    );
+}
+
+CellStore::Loaded::~Loaded() = default;
 
 CellStore::CellStore(MWWorld::Cell&& cell, const MWWorld::ESMStore& esmStore)
     : mStore(esmStore)
     , mCellVariant(std::move(cell))
-    , mLastRespawn(0, 0)
-    , mCellStoreImp(std::make_unique<CellStoreImp>()) {
+    , mWaterLevel(mCellVariant.getWaterHeight())
+    , mLastRespawn(0, 0) {}
 
-    std::apply([this](auto&... x) { (CellStoreImp::assignStoreToIndex(*this, x), ...); }, mCellStoreImp->mRefLists);
-    mWaterLevel = mCellVariant.getWaterHeight();
+CellStore::CellStore(MWWorld::Cell&& cell, const MWWorld::ESMStore& esmStore, WorldModel& world)
+    : CellStore(std::move(cell), esmStore) {
+    mWorld = &world;
 }
 
-CellStore::~CellStore() = default;
+CellStore::~CellStore() {
+    assert(mHolds == 0);
+}
 
 const MWWorld::Cell* CellStore::getCell() const {
     return &mCellVariant;
 }
 
-CellStore::State CellStore::getState() const {
-    return mState;
+CellStore::Loaded& CellStore::loaded() {
+    if (mLoaded == nullptr) {
+        loadAll();
+    }
+    noteUse();
+    return *mLoaded;
 }
 
-const std::vector<ESM::RefId>& CellStore::getPreloadedIds() const {
-    return mIds;
+void CellStore::noteUse() {
+    if (mWorld != nullptr) {
+        mLastUse = mWorld->mLoadedCells.stampUse();
+    }
+}
+
+void CellStore::loadAll() {
+    mLoaded = std::make_unique<Loaded>();
+    mHasBeenLoaded = true;
+    ESM::visit([&](auto&& cell) { loadRefs(cell); }, mCellVariant);
+    if (mWorld == nullptr) {
+        return;
+    }
+    mWorld->mLoadedCells.add(*this);
+
+    // What follows asks for the references as play does, and only what passed meanwhile is a change.
+    const bool hadState = mHasState;
+    const Kept kept = std::exchange(mKept, {});
+    kept.mChanged.readInto(*this, *mWorld);
+    mHasState = hadState;
+    if (kept.mIsIdleTimeDue) {
+        const IdleTime& now = mWorld->getIdleTime();
+        if (now.mRestedHours > kept.mLeftAt.mRestedHours) {
+            rest(now.mRestedHours - kept.mLeftAt.mRestedHours);
+        }
+        recharge(static_cast<float>(now.mRechargedSeconds - kept.mLeftAt.mRechargedSeconds));
+    }
+
+    for (CellStore* const origin : kept.mOrigins) {
+        origin->load();
+        takeFrom(*origin);
+    }
+}
+
+void CellStore::takeFrom(CellStore& origin) {
+    for (const auto& [object, standsIn] : origin.loaded().mMovedToAnotherCell) {
+        if (standsIn == this) {
+            mLoaded->mMovedHere.emplace(object, &origin);
+        }
+    }
+    requestMergedRefsUpdate();
+}
+
+void CellStore::keepReferences(const std::span<const ESM::RefNum> placed) {
+    if (mLoaded->mMergedRefsNeedsUpdate) {
+        updateMergedRefs();
+    }
+    for (const LiveCellRefBase* const reference : mLoaded->mMergedRefs) {
+        if (isAccessible(reference->mData, reference->mRef)
+            && !std::ranges::binary_search(placed, reference->mRef.getRefNum(), std::less<>{})) {
+            mKept.mAddedIdHashes.push_back(hashId(reference->mRef.getRefId()));
+        }
+    }
+    std::ranges::sort(mKept.mAddedIdHashes);
+
+    for (const auto& [object, origin] : mLoaded->mMovedHere) {
+        if (std::ranges::find(mKept.mOrigins, origin) == mKept.mOrigins.end()) {
+            mKept.mOrigins.push_back(origin);
+        }
+    }
+
+    mKept.mIsIdleTimeDue = isIdleTimeDue();
+    mKept.mLeftAt = mWorld->getIdleTime();
+    mKept.mChanged = KeptReferences(*this);
 }
 
 bool CellStore::hasState() const {
     return mHasState;
 }
 
-bool CellStore::hasId(const ESM::RefId& id) const {
-    if (mState == State_Unloaded) {
-        return false;
+bool CellStore::mayHold(const ESM::RefId& id, const std::span<const ESM::RefId> holding) const {
+    if (mLoaded != nullptr) {
+        return holds(id);
     }
+    if (std::ranges::binary_search(mKept.mAddedIdHashes, hashId(id))) {
+        return true;
+    }
+    if (mCellVariant.isEsm4()) {
+        return isPlacedIn(id, mCellVariant.getEsm4(), mStore);
+    }
+    return std::ranges::binary_search(holding, mCellVariant.getId(), std::less<>{});
+}
 
-    if (mState == State_Preloaded) {
-        return std::ranges::binary_search(mIds, id, std::less<>{});
+bool CellStore::holds(const ESM::RefId& id) const {
+    const Loaded& references = loaded();
+    if (references.mMergedRefsNeedsUpdate) {
+        const_cast<CellStore&>(*this).updateMergedRefs();
     }
-
-    if (mMergedRefsNeedsUpdate) {
-        updateMergedRefs();
-    }
-    return std::ranges::binary_search(mMergedIdHashes, std::hash<ESM::RefId>{}(id));
+    return std::ranges::binary_search(references.mMergedIdHashes, hashId(id));
 }
 
 namespace {
@@ -674,7 +766,7 @@ struct SearchVisitor {
 
 Ptr CellStore::search(const ESM::RefId& id) {
     // A store that cannot hold `id` is not walked: what a lookup over every loaded store spent its time in.
-    if (!hasId(id)) {
+    if (!holds(id)) {
         return Ptr();
     }
 
@@ -684,7 +776,7 @@ Ptr CellStore::search(const ESM::RefId& id) {
 }
 
 ConstPtr CellStore::searchConst(const ESM::RefId& id) const {
-    if (!hasId(id)) {
+    if (!holds(id)) {
         return ConstPtr();
     }
 
@@ -693,25 +785,17 @@ ConstPtr CellStore::searchConst(const ESM::RefId& id) const {
     return searchVisitor.mFound;
 }
 
-namespace {
-class RefNumSearchVisitor {
-    ESM::RefNum mRefNum;
-
-public:
-    explicit RefNumSearchVisitor(ESM::RefNum refNum)
-        : mRefNum(refNum) {}
-
-    Ptr mFound;
-
-    bool operator()(const Ptr& ptr) {
-        if (ptr.getCellRef().getRefNum() == mRefNum) {
-            mFound = ptr;
-            return false;
+Ptr CellStore::searchNumber(const ESM::RefNum& number) {
+    Ptr found;
+    MWWorld::tupleForEach(loaded().mCellStoreImp->mRefLists, [&](auto& list) {
+        for (auto& reference : list.mList) {
+            if (reference.mRef.getRefNum() == number && !reference.mData.isDeletedByContentFile()) {
+                found = getCurrentPtr(&reference);
+            }
         }
-        return true;
-    }
-};
-} // namespace
+    });
+    return found;
+}
 
 float CellStore::getWaterLevel() const {
     if (isExterior()) {
@@ -726,39 +810,13 @@ void CellStore::setWaterLevel(float level) {
 }
 
 std::size_t CellStore::count() const {
-    if (mMergedRefsNeedsUpdate) {
-        updateMergedRefs();
+    const Loaded& references = loaded();
+    if (references.mMergedRefsNeedsUpdate) {
+        const_cast<CellStore&>(*this).updateMergedRefs();
     }
-    return mMergedRefs.size();
-}
-
-void CellStore::load() {
-    if (mState != State_Loaded) {
-        if (mState == State_Preloaded) {
-            mIds.clear();
-        }
-
-        loadRefs();
-
-        mState = State_Loaded;
-    }
-}
-
-void CellStore::preload() {
-    if (mState == State_Unloaded) {
-        listRefs();
-
-        mState = State_Preloaded;
-    }
-}
-
-void CellStore::listRefs(const ESM::Cell& cell) {
-    const ESM::CellReferences& references = mStore.getReferences();
-    for (const ESM::PlacedReference& placed : references.of(cell.mId)) {
-        if (!references.extrasOf(placed).mIsDeleted) {
-            mIds.push_back(placed.mName);
-        }
-    }
+    return static_cast<std::size_t>(std::ranges::count_if(references.mMergedRefs, [](const LiveCellRefBase* const ref) {
+        return isAccessible(ref->mData, ref->mRef);
+    }));
 }
 
 namespace {
@@ -780,16 +838,6 @@ void visitCell4ActorReferences(const ESM4::Cell& cell, const ESMStore& esmStore,
 }
 } // namespace
 
-void CellStore::listRefs(const ESM4::Cell& cell) {
-    visitCell4References(cell, mStore, [&](const ESM4::Reference& ref) { mIds.push_back(ref.mBaseObj); });
-    visitCell4ActorReferences(cell, mStore, [&](const ESM4::ActorCharacter& ref) { mIds.push_back(ref.mBaseObj); });
-}
-
-void CellStore::listRefs() {
-    ESM::visit([&](auto&& cell) { listRefs(cell); }, mCellVariant);
-    std::ranges::sort(mIds, std::less<>{});
-}
-
 void CellStore::loadRefs(const ESM::Cell& cell) {
     const ESM::CellReferences& references = mStore.getReferences();
     for (const ESM::PlacedReference& placed : references.of(cell.mId)) {
@@ -800,12 +848,6 @@ void CellStore::loadRefs(const ESM::Cell& cell) {
 void CellStore::loadRefs(const ESM4::Cell& cell) {
     visitCell4References(cell, mStore, [&](const ESM4::Reference& ref) { loadRef(ref); });
     visitCell4ActorReferences(cell, mStore, [&](const ESM4::ActorCharacter& ref) { loadRef(ref); });
-}
-
-void CellStore::loadRefs() {
-    ESM::visit([&](auto&& cell) { loadRefs(cell); }, mCellVariant);
-
-    requestMergedRefsUpdate();
 }
 
 bool CellStore::isExterior() const {
@@ -843,7 +885,7 @@ void CellStore::loadRef(const ESM4::Reference& ref) {
 
     ESM::RecNameInts foundType = static_cast<ESM::RecNameInts>(store.find(ref.mBaseObj));
 
-    MWWorld::tupleForEach(this->mCellStoreImp->mRefLists, [this, &ref, &store, foundType](auto& x) {
+    MWWorld::tupleForEach(loaded().mCellStoreImp->mRefLists, [this, &ref, &store, foundType](auto& x) {
         recNameSwitcher(x, foundType, [this, &ref, &store](auto& storeIn) { storeIn.load(ref, store, *this); });
     });
 }
@@ -852,7 +894,7 @@ void CellStore::loadRef(const ESM4::ActorCharacter& ref) {
     const MWWorld::ESMStore& store = mStore;
     ESM::RecNameInts foundType = static_cast<ESM::RecNameInts>(store.find(ref.mBaseObj));
 
-    MWWorld::tupleForEach(this->mCellStoreImp->mRefLists, [this, &ref, &store, foundType](auto& x) {
+    MWWorld::tupleForEach(loaded().mCellStoreImp->mRefLists, [this, &ref, &store, foundType](auto& x) {
         recNameSwitcher(x, foundType, [this, &ref, &store](auto& storeIn) { storeIn.load(ref, store, *this); });
     });
 }
@@ -867,7 +909,7 @@ void CellStore::loadRef(const ESM::CellRef& ref, bool deleted) {
     }
 
     bool handledType = false;
-    MWWorld::tupleForEach(this->mCellStoreImp->mRefLists, [&ref, deleted, &store, foundType, &handledType](auto& x) {
+    MWWorld::tupleForEach(loaded().mCellStoreImp->mRefLists, [&ref, deleted, &store, foundType, &handledType](auto& x) {
         recNameSwitcher(x, foundType, [&ref, deleted, &store, &handledType](auto& storeIn) {
             handledType = true;
             storeIn.load(ref, deleted, store);
@@ -912,11 +954,16 @@ void CellStore::readFog(ESM::ESMReader& reader) {
 }
 
 void CellStore::writeReferences(ESM::ESMWriter& writer) const {
-    MWWorld::tupleForEach(this->mCellStoreImp->mRefLists, [&writer](auto& cellRefList) {
+    if (mLoaded == nullptr) {
+        mKept.mChanged.writeTo(writer);
+        return;
+    }
+
+    MWWorld::tupleForEach(loaded().mCellStoreImp->mRefLists, [&writer](auto& cellRefList) {
         writeReferenceCollection(writer, cellRefList);
     });
 
-    for (const auto& [base, store] : mMovedToAnotherCell) {
+    for (const auto& [base, store] : mLoaded->mMovedToAnotherCell) {
         ESM::RefNum refNum = base->mRef.getRefNum();
         if (base->isDeleted() && !refNum.hasContentFile()) {
             continue; // filtered out in writeReferenceCollection
@@ -933,7 +980,7 @@ std::vector<CellStore::SavedChange> CellStore::readReferences(ESM::ESMReader& re
 
     std::vector<SavedChange> changes;
     ReferencesByNumber known;
-    known.addAll(mCellStoreImp->mRefLists);
+    known.addAll(loaded().mCellStoreImp->mRefLists);
 
     while (reader.isNextSub("OBJE")) {
         std::uint32_t unused = 0;
@@ -956,7 +1003,7 @@ std::vector<CellStore::SavedChange> CellStore::readReferences(ESM::ESMReader& re
 
         if (type != 0) {
             bool foundCorrespondingStore = false;
-            MWWorld::tupleForEach(this->mCellStoreImp->mRefLists, [&, this](auto&& x) {
+            MWWorld::tupleForEach(loaded().mCellStoreImp->mRefLists, [&, this](auto&& x) {
                 recNameSwitcher(x, static_cast<ESM::RecNameInts>(type), [&, this](auto& store) {
                     foundCorrespondingStore = true;
                     readReferenceCollection(reader, store, cref, mStore, this, known, changes);
@@ -1037,20 +1084,18 @@ void clearCorpse(const MWWorld::Ptr& ptr, const ESMStore& store) {
 } // namespace
 
 void CellStore::rest(double hours) {
-    if (mState == State_Loaded) {
-        // Refs with no custom data are at default dynamic stats — there is nothing to restore,
-        // and touching them would force-allocate custom data that then bloats the save file.
-        for (MWWorld::LiveCellRef<ESM::Creature>& creature : get<ESM::Creature>().mList) {
-            Ptr ptr = getCurrentPtr(&creature);
-            if (!ptr.isEmpty() && ptr.getCellRef().getCount() > 0 && ptr.getRefData().hasCustomData()) {
-                MWBase::Environment::get().getMechanicsManager()->restoreDynamicStats(ptr, hours, true);
-            }
+    // Refs with no custom data are at default dynamic stats — there is nothing to restore,
+    // and touching them would force-allocate custom data that then bloats the save file.
+    for (MWWorld::LiveCellRef<ESM::Creature>& creature : get<ESM::Creature>().mList) {
+        Ptr ptr = getCurrentPtr(&creature);
+        if (!ptr.isEmpty() && ptr.getCellRef().getCount() > 0 && ptr.getRefData().hasCustomData()) {
+            MWBase::Environment::get().getMechanicsManager()->restoreDynamicStats(ptr, hours, true);
         }
-        for (MWWorld::LiveCellRef<ESM::NPC>& npc : get<ESM::NPC>().mList) {
-            Ptr ptr = getCurrentPtr(&npc);
-            if (!ptr.isEmpty() && ptr.getCellRef().getCount() > 0 && ptr.getRefData().hasCustomData()) {
-                MWBase::Environment::get().getMechanicsManager()->restoreDynamicStats(ptr, hours, true);
-            }
+    }
+    for (MWWorld::LiveCellRef<ESM::NPC>& npc : get<ESM::NPC>().mList) {
+        Ptr ptr = getCurrentPtr(&npc);
+        if (!ptr.isEmpty() && ptr.getCellRef().getCount() > 0 && ptr.getRefData().hasCustomData()) {
+            MWBase::Environment::get().getMechanicsManager()->restoreDynamicStats(ptr, hours, true);
         }
     }
 }
@@ -1060,110 +1105,153 @@ void CellStore::recharge(float duration) {
         return;
     }
 
-    if (mState == State_Loaded) {
-        // Skip refs that have no custom data — they have no container to recharge,
-        // and getContainerStore() would force-allocate custom data and bloat the save file.
-        for (MWWorld::LiveCellRef<ESM::Creature>& creature : get<ESM::Creature>().mList) {
-            Ptr ptr = getCurrentPtr(&creature);
-            if (!ptr.isEmpty() && ptr.getCellRef().getCount() > 0 && ptr.getRefData().hasCustomData()) {
-                ptr.getClass().getContainerStore(ptr).rechargeItems(duration);
-            }
+    // Skip refs that have no custom data — they have no container to recharge,
+    // and getContainerStore() would force-allocate custom data and bloat the save file.
+    for (MWWorld::LiveCellRef<ESM::Creature>& creature : get<ESM::Creature>().mList) {
+        Ptr ptr = getCurrentPtr(&creature);
+        if (!ptr.isEmpty() && ptr.getCellRef().getCount() > 0 && ptr.getRefData().hasCustomData()) {
+            ptr.getClass().getContainerStore(ptr).rechargeItems(duration);
         }
-        for (MWWorld::LiveCellRef<ESM::NPC>& npc : get<ESM::NPC>().mList) {
-            Ptr ptr = getCurrentPtr(&npc);
-            if (!ptr.isEmpty() && ptr.getCellRef().getCount() > 0 && ptr.getRefData().hasCustomData()) {
-                ptr.getClass().getContainerStore(ptr).rechargeItems(duration);
-            }
-        }
-        for (MWWorld::LiveCellRef<ESM::Container>& container : get<ESM::Container>().mList) {
-            Ptr ptr = getCurrentPtr(&container);
-            if (!ptr.isEmpty() && ptr.getRefData().hasCustomData() && ptr.getCellRef().getCount() > 0
-                && ptr.getClass().getContainerStore(ptr).isResolved()) {
-                ptr.getClass().getContainerStore(ptr).rechargeItems(duration);
-            }
-        }
-
-        rechargeItems(duration);
     }
+    for (MWWorld::LiveCellRef<ESM::NPC>& npc : get<ESM::NPC>().mList) {
+        Ptr ptr = getCurrentPtr(&npc);
+        if (!ptr.isEmpty() && ptr.getCellRef().getCount() > 0 && ptr.getRefData().hasCustomData()) {
+            ptr.getClass().getContainerStore(ptr).rechargeItems(duration);
+        }
+    }
+    for (MWWorld::LiveCellRef<ESM::Container>& container : get<ESM::Container>().mList) {
+        Ptr ptr = getCurrentPtr(&container);
+        if (!ptr.isEmpty() && ptr.getRefData().hasCustomData() && ptr.getCellRef().getCount() > 0
+            && ptr.getClass().getContainerStore(ptr).isResolved()) {
+            ptr.getClass().getContainerStore(ptr).rechargeItems(duration);
+        }
+    }
+
+    rechargeItems(duration);
 }
 
 void CellStore::respawn() {
-    if (mState == State_Loaded) {
-        static const std::int32_t iMonthsToRespawn
-            = mStore.get<ESM::GameSetting>().find("iMonthsToRespawn")->mValue.getInteger();
-        if (MWBase::Environment::get().getWorld()->getTimeStamp() - mLastRespawn > 24 * 30 * iMonthsToRespawn) {
-            mLastRespawn = MWBase::Environment::get().getWorld()->getTimeStamp();
-            for (auto& entry : get<ESM::Container>().mList) {
-                Ptr ptr = getCurrentPtr(&entry);
-                if (ptr.getRefData().hasCustomData()) {
-                    ptr.getClass().respawn(ptr);
-                }
-            }
-        }
-
-        // Skip refs with no custom data: they cannot have been killed, looted, or had their inventory
-        // generated, so respawn/clearCorpse have no work to do and would only force-allocate custom
-        // data that then bloats the save file. Actors need to respawn here even if they've been moved
-        // to another cell.
-        for (LiveCellRefBase& base : get<ESM::Creature>().mList) {
-            Ptr ptr = getCurrentPtr(&base);
-            if (!ptr.getRefData().hasCustomData()) {
-                continue;
-            }
-            clearCorpse(ptr, mStore);
-            ptr.getClass().respawn(ptr);
-        }
-        for (LiveCellRefBase& base : get<ESM::NPC>().mList) {
-            Ptr ptr = getCurrentPtr(&base);
-            if (!ptr.getRefData().hasCustomData()) {
-                continue;
-            }
-            clearCorpse(ptr, mStore);
-            ptr.getClass().respawn(ptr);
-        }
-        for (LiveCellRefBase& base : get<ESM::CreatureLevList>().mList) {
-            Ptr ptr = getCurrentPtr(&base);
-            if (!ptr.mRef->isDeleted() && ptr.getRefData().hasCustomData()) {
+    static const std::int32_t iMonthsToRespawn
+        = mStore.get<ESM::GameSetting>().find("iMonthsToRespawn")->mValue.getInteger();
+    if (MWBase::Environment::get().getWorld()->getTimeStamp() - mLastRespawn > 24 * 30 * iMonthsToRespawn) {
+        mLastRespawn = MWBase::Environment::get().getWorld()->getTimeStamp();
+        for (auto& entry : get<ESM::Container>().mList) {
+            Ptr ptr = getCurrentPtr(&entry);
+            if (ptr.getRefData().hasCustomData()) {
                 ptr.getClass().respawn(ptr);
             }
         }
-        for (const auto& [base, _] : mMovedHere) {
-            switch (base->getType()) {
-                case ESM::Creature::sRecordId:
-                case ESM::NPC::sRecordId:
-                case ESM::CreatureLevList::sRecordId: {
-                    MWWorld::Ptr ptr(base, this);
-                    if (ptr.mRef->isDeleted() || !ptr.getRefData().hasCustomData()) {
-                        continue;
-                    }
-                    // Remove actors that have been dead a while, but don't belong here and didn't get hit by the
-                    // logic above
-                    if (ptr.getClass().isActor()) {
-                        clearCorpse(ptr, mStore);
-                    } else { // Respawn lists in their new position
-                        ptr.getClass().respawn(ptr);
-                    }
-                    break;
+    }
+
+    // Skip refs with no custom data: they cannot have been killed, looted, or had their inventory
+    // generated, so respawn/clearCorpse have no work to do and would only force-allocate custom
+    // data that then bloats the save file. Actors need to respawn here even if they've been moved
+    // to another cell.
+    for (LiveCellRefBase& base : get<ESM::Creature>().mList) {
+        Ptr ptr = getCurrentPtr(&base);
+        if (!ptr.getRefData().hasCustomData()) {
+            continue;
+        }
+        clearCorpse(ptr, mStore);
+        ptr.getClass().respawn(ptr);
+    }
+    for (LiveCellRefBase& base : get<ESM::NPC>().mList) {
+        Ptr ptr = getCurrentPtr(&base);
+        if (!ptr.getRefData().hasCustomData()) {
+            continue;
+        }
+        clearCorpse(ptr, mStore);
+        ptr.getClass().respawn(ptr);
+    }
+    for (LiveCellRefBase& base : get<ESM::CreatureLevList>().mList) {
+        Ptr ptr = getCurrentPtr(&base);
+        if (!ptr.mRef->isDeleted() && ptr.getRefData().hasCustomData()) {
+            ptr.getClass().respawn(ptr);
+        }
+    }
+    for (const auto& [base, _] : loaded().mMovedHere) {
+        switch (base->getType()) {
+            case ESM::Creature::sRecordId:
+            case ESM::NPC::sRecordId:
+            case ESM::CreatureLevList::sRecordId: {
+                MWWorld::Ptr ptr(base, this);
+                if (ptr.mRef->isDeleted() || !ptr.getRefData().hasCustomData()) {
+                    continue;
                 }
-                default:
-                    break;
+                // Remove actors that have been dead a while, but don't belong here and didn't get hit by the
+                // logic above
+                if (ptr.getClass().isActor()) {
+                    clearCorpse(ptr, mStore);
+                } else { // Respawn lists in their new position
+                    ptr.getClass().respawn(ptr);
+                }
+                break;
             }
+            default:
+                break;
         }
     }
 }
 
 void MWWorld::CellStore::rechargeItems(float duration) {
-    if (!mRechargingItemsUpToDate) {
+    Loaded& references = loaded();
+    if (!references.mRechargingItemsUpToDate) {
         updateRechargingItems();
-        mRechargingItemsUpToDate = true;
+        references.mRechargingItemsUpToDate = true;
     }
-    for (const auto& [item, charge] : mRechargingItems) {
+    for (const auto& [item, charge] : references.mRechargingItems) {
         MWMechanics::rechargeItem(item, charge, duration);
     }
 }
 
+bool MWWorld::CellStore::isIdleTimeDue() const {
+    const auto isCharging = [](const LiveCellRefBase& item) { return item.mRef.getEnchantmentCharge() != -1; };
+    const auto anyCharging = [&](const auto& list) { return std::ranges::any_of(list.mList, isCharging); };
+    if (anyCharging(get<ESM::Weapon>()) || anyCharging(get<ESM::Armor>()) || anyCharging(get<ESM::Clothing>())
+        || anyCharging(get<ESM::Book>())) {
+        return true;
+    }
+
+    const auto pointTo = [&](const LiveCellRefBase& one) { return Ptr(const_cast<LiveCellRefBase*>(&one)); };
+    const auto holdsCharging = [&](const Ptr& holder) {
+        const ContainerStore& store = holder.getClass().getContainerStore(holder);
+        if (!store.isResolved()) {
+            return false;
+        }
+        for (ConstContainerStoreIterator item = store.cbegin(); item != store.cend(); ++item) {
+            if (isCharging(*item->mRef)) {
+                return true;
+            }
+        }
+        return false;
+    };
+    const auto isActorDue = [&](const LiveCellRefBase& actor) {
+        if (actor.mData.getCustomData() == nullptr) {
+            return false;
+        }
+        const Ptr ptr = pointTo(actor);
+        const MWMechanics::CreatureStats& stats = ptr.getClass().getCreatureStats(ptr);
+        const auto isSpent
+            = [](const MWMechanics::DynamicStat<float>& stat) { return stat.getCurrent() < stat.getModified(); };
+        return (!stats.isDead()
+                   && (isSpent(stats.getHealth()) || isSpent(stats.getMagicka()) || isSpent(stats.getFatigue())))
+            || holdsCharging(ptr);
+    };
+    return std::ranges::any_of(get<ESM::Creature>().mList, isActorDue)
+        || std::ranges::any_of(get<ESM::NPC>().mList, isActorDue)
+        || std::ranges::any_of(get<ESM::Container>().mList, [&](const LiveCellRefBase& container) {
+               return container.mData.getCustomData() != nullptr && holdsCharging(pointTo(container));
+           });
+}
+
+bool MWWorld::CellStore::isIdleTimePassed() const {
+    const IdleTime& now = mWorld->getIdleTime();
+    return mLoaded == nullptr && mKept.mIsIdleTimeDue
+        && (now.mRestedHours > mKept.mLeftAt.mRestedHours || now.mRechargedSeconds > mKept.mLeftAt.mRechargedSeconds);
+}
+
 void MWWorld::CellStore::updateRechargingItems() {
-    mRechargingItems.clear();
+    loaded().mRechargingItems.clear();
 
     const auto update = [this](auto& list) {
         for (auto& item : list) {
@@ -1195,15 +1283,16 @@ void MWWorld::CellStore::checkItem(const Ptr& ptr) {
 
     if (enchantment->mData.mType == ESM::Enchantment::WhenUsed
         || enchantment->mData.mType == ESM::Enchantment::WhenStrikes) {
-        mRechargingItems.emplace_back(
+        loaded().mRechargingItems.emplace_back(
             ptr.getBase(), static_cast<float>(MWMechanics::getEnchantmentCharge(*enchantment))
         );
     }
 }
 
 CellStore* MWWorld::CellStore::getOriginCell(const Ptr& object) const {
-    auto found = mMovedHere.find(object.getBase());
-    if (found != mMovedHere.end()) {
+    const MovedRefTracker& movedHere = loaded().mMovedHere;
+    const auto found = movedHere.find(object.getBase());
+    if (found != movedHere.end()) {
         return found->second;
     }
 
@@ -1211,17 +1300,6 @@ CellStore* MWWorld::CellStore::getOriginCell(const Ptr& object) const {
 }
 
 Ptr CellStore::getPtr(ESM::RefId id) {
-    if (mState == CellStore::State_Unloaded) {
-        preload();
-    }
-
-    if (mState == CellStore::State_Preloaded) {
-        if (!std::ranges::binary_search(mIds, id, std::less<>{})) {
-            return Ptr();
-        }
-        load();
-    }
-
     Ptr ptr = search(id);
 
     if (!ptr.isEmpty() && isAccessible(ptr.getRefData(), ptr.getCellRef())) {

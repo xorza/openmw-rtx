@@ -10,6 +10,7 @@
 #include <glm/vec3.hpp>
 
 #include <apps/openmw/mwbase/soundmanager.hpp>
+#include <apps/openmw/mwworld/cellhold.hpp>
 #include <components/common/text/algorithm.hpp>
 #include <components/fallback/fallback.hpp>
 #include <components/settings/settings.hpp>
@@ -73,8 +74,11 @@ class SoundManager : public MWBase::SoundManager {
     using SoundBufferRefPair = std::pair<SoundPtr, SoundBuffer*>;
     using SoundBufferRefPairList = std::vector<SoundBufferRefPair>;
 
+    /// Where an object sounds is read from it as long as it does, which can be longer than its cell is active, and it
+    /// can be far from any.
     struct ActiveSound {
         const MWWorld::CellStore* mCell = nullptr;
+        MWWorld::CellHold mHold;
         SoundBufferRefPairList mList;
     };
 
@@ -83,6 +87,7 @@ class SoundManager : public MWBase::SoundManager {
 
     struct SaySound {
         const MWWorld::CellStore* mCell;
+        MWWorld::CellHold mHold;
         StreamPtr mStream;
     };
 

@@ -41,6 +41,7 @@ TEST(CrashSummaryTest, aFaultIsSummarisedLineByLine) {
     facts.mNotes.mNotes[1] = noteOf(8812, "describing the texture \"textures/tx_b", false);
     facts.mAnnotations = { { "product", "OpenMW" }, { "renderer", "ray tracing" } };
     facts.mDump = "C:/Users/x/crashes/reports/1.dmp";
+    facts.mVitals = { "In the last minute: memory available 2.1 GiB to 90 MiB" };
 
     std::vector<std::string> lines;
     Crash::summarise(facts, lines, player);
@@ -54,6 +55,7 @@ TEST(CrashSummaryTest, aFaultIsSummarisedLineByLine) {
         "Crash: product: OpenMW",
         "Crash: renderer: ray tracing",
         "Crash: dump C:/Users/x/crashes/reports/1.dmp",
+        "Crash: In the last minute: memory available 2.1 GiB to 90 MiB",
     };
     EXPECT_EQ(lines, expected);
     EXPECT_EQ(Crash::title(facts, player), "Crash: EXCEPTION_ACCESS_VIOLATION reading 0x12204cfe000");
@@ -63,7 +65,7 @@ TEST(CrashSummaryTest, aFaultIsSummarisedLineByLine) {
     std::vector<std::string> shared;
     Crash::summarise(facts, shared, Crash::SummaryReaders{ .mPublic = true, .mHome = {} });
     std::vector<std::string> sharedExpected = expected;
-    sharedExpected.back() = "Crash: dump 1.dmp";
+    sharedExpected.at(sharedExpected.size() - 2) = "Crash: dump 1.dmp";
     EXPECT_EQ(shared, sharedExpected);
     for (const std::string& line : shared) {
         EXPECT_EQ(line.find("Users/x"), std::string::npos) << line;
@@ -127,6 +129,7 @@ TEST(CrashSummaryTest, eachKindHeadsItsLinesAndMarksItsThread) {
     hang.mNotes.mNotes[0] = noteOf(7, "compiling");
     hang.mNotes.mNotes[1] = noteOf(9, "walking");
     hang.mNotes.mRefused = 3;
+    hang.mStands = { "thread 7 \"main\" ran" };
     lines.clear();
     Crash::summarise(hang, lines, player);
     EXPECT_EQ(lines[0], "Hang: no frame for 20 seconds in thread 7");
@@ -134,6 +137,7 @@ TEST(CrashSummaryTest, eachKindHeadsItsLinesAndMarksItsThread) {
     EXPECT_EQ(lines[2], "Hang: note of thread 7, which draws: compiling");
     EXPECT_EQ(lines[3], "Hang: note of thread 9: walking");
     EXPECT_EQ(lines[4], "Hang: 3 threads found the note table full and noted nothing");
+    EXPECT_EQ(lines[5], "Hang: thread 7 \"main\" ran");
     hang.mNotes.mRefused = 1;
     lines.clear();
     Crash::summarise(hang, lines, player);

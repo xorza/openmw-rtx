@@ -37,6 +37,7 @@
 #include <components/lua_ui/registerscriptsettings.hpp>
 #include <components/lua_ui/util.hpp>
 #include <components/settings/values.hpp>
+#include <components/vitals/board.hpp>
 
 #include "luabindings.hpp"
 #include "playerscripts.hpp"
@@ -104,9 +105,15 @@ LuaUtil::LuaStateSettings createLuaStateSettings() {
 }
 } // namespace
 
-LuaManager::LuaManager(Disk::FileSystem& disk, const VFS::Manager* vfs, const std::filesystem::path& libsDir)
+LuaManager::LuaManager(
+    Disk::FileSystem& disk,
+    Vitals::Board& board,
+    const VFS::Manager* vfs,
+    const std::filesystem::path& libsDir
+)
     : mDisk(disk)
-    , mLua(vfs, &mConfiguration, createLuaStateSettings()) {
+    , mLua(board, vfs, &mConfiguration, createLuaStateSettings())
+    , mMemoryFigure(board.addFigure("Lua memory", Vitals::Unit::Bytes, Vitals::Kind::Level)) {
     Log(Debug::Info) << "Lua version: " << LuaUtil::getLuaVersion();
     mLua.addInternalLibSearchPath(mDisk, libsDir);
 
@@ -240,6 +247,7 @@ void LuaManager::sendLocalEvent(
 }
 
 void LuaManager::update() {
+    mMemoryFigure.set(static_cast<double>(mLua.getTotalMemoryUsage()));
     if (mPlayer.isEmpty()) {
         return; // The game is not started yet.
     }
@@ -309,10 +317,6 @@ void LuaManager::update() {
 
         mScriptTracker.unloadInactiveScripts(lua);
     });
-}
-
-bool LuaManager::gcStep(std::int32_t steps) {
-    return lua_gc(mLua.unsafeState(), LUA_GCSTEP, steps) == 1;
 }
 
 void LuaManager::objectTeleported(const MWWorld::Ptr& ptr) {
@@ -450,9 +454,7 @@ void LuaManager::clear() {
     mQueuedAutoStartedScripts.clear();
     clearObjectCaches(mLua.unsafeState());
     expireDynamicRecords(mLua.unsafeState());
-    for (std::int32_t i = 0; i < 5; ++i) {
-        lua_gc(mLua.unsafeState(), LUA_GCCOLLECT, 0);
-    }
+    mCollector.collectAll();
 }
 
 void LuaManager::setupPlayer(const MWWorld::Ptr& ptr) {
@@ -483,6 +485,10 @@ void LuaManager::newGameStarted() {
 }
 
 void LuaManager::gameLoaded() {
+    // What a cell keeps is written and read in this game's terms, not in those of the save just read.
+    mContentFileMapping.clear();
+    mConfiguration.forgetSavedIds();
+
     mGlobalStorage.setActive(true);
     if (!mGlobalScriptsStarted) {
         mGlobalScripts.addAutoStartedScripts();
@@ -1015,17 +1021,27 @@ void LuaManager::reloadAllScriptsImpl() {
         mGlobalStorage.clearTemporaryAndRemoveCallbacks();
     }
 
-    std::unordered_map<ESM::RefNum, ESM::LuaScripts> localData;
+    // What a cell keeps names its scripts by the configuration that goes. A script may find an object as it saves or
+    // loads, which registers it, so the objects are listed first.
+    MWWorld::WorldModel& worldModel = *MWBase::Environment::get().getWorldModel();
+    worldModel.loadChangedCells();
 
-    for (const auto& [id, ptr] : MWBase::Environment::get().getWorldModel()->getPtrRegistryView()) {
-        LocalScripts* scripts = ptr.getRefData().getLuaScripts();
-        if (scripts == nullptr) {
-            continue;
+    struct SavedScripts {
+        ESM::RefNum mObject;
+        ESM::LuaScripts mData;
+    };
+
+    std::vector<SavedScripts> localData;
+    for (const auto& [id, ptr] : worldModel.getPtrRegistryView()) {
+        if (!ptr.isEmpty() && ptr.getRefData().getLuaScripts() != nullptr) {
+            localData.push_back({ .mObject = id, .mData = {} });
         }
-        scripts->setSavedDataDeserializer(mLocalSerializer.get());
-        ESM::LuaScripts data;
-        scripts->save(data);
-        localData[id] = std::move(data);
+    }
+    for (auto& [id, data] : localData) {
+        if (LocalScripts* const scripts = worldModel.getPtr(id).getRefData().getLuaScripts()) {
+            scripts->setSavedDataDeserializer(mLocalSerializer.get());
+            scripts->save(data);
+        }
     }
 
     initConfiguration(true);
@@ -1036,12 +1052,10 @@ void LuaManager::reloadAllScriptsImpl() {
 
     mMenuScripts.addAutoStartedScripts();
 
-    for (const auto& [id, ptr] : MWBase::Environment::get().getWorldModel()->getPtrRegistryView()) {
-        LocalScripts* scripts = ptr.getRefData().getLuaScripts();
-        if (scripts == nullptr) {
-            continue;
+    for (const auto& [id, data] : localData) {
+        if (LocalScripts* const scripts = worldModel.getPtr(id).getRefData().getLuaScripts()) {
+            scripts->load(data);
         }
-        scripts->load(localData[id]);
     }
 
     for (const LuaUtil::ScriptsContainerWeakPtr& ptr : mActiveLocalScripts) {
@@ -1053,6 +1067,7 @@ void LuaManager::reloadAllScriptsImpl() {
     if (mGlobalScriptsStarted) {
         mGlobalScripts.load(globalData);
     }
+    mConfiguration.forgetSavedIds();
 }
 
 void LuaManager::handleConsoleCommand(

@@ -3,6 +3,8 @@
 #include <chrono>
 #include <cstdint>
 #include <optional>
+#include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -52,6 +54,25 @@ struct PressureStalls {
 };
 
 std::optional<PressureStalls> pressureStalls(std::string_view pressure);
+
+/// Its `some` line alone, where the whole machine's `full` says nothing: of `/proc/pressure/cpu`, which an older kernel
+/// writes without one.
+std::optional<std::chrono::microseconds> pressureSome(std::string_view pressure);
+
+/// What one folder of `/sys/class/power_supply` says of itself, each word as the kernel wrote it and empty where it
+/// wrote none.
+struct PowerSupply {
+    std::string mType;
+    std::string mScope;
+    std::string mOnline;
+};
+
+/// Whether the machine runs from its battery: it has one, and no supply that is not one is online. What belongs to a
+/// device, as a mouse's battery does, is no supply of the machine's. Nothing for a machine without a battery.
+std::optional<bool> onBattery(std::span<const PowerSupply> supplies);
+
+/// Whether `platform_profile` names one that trades speed for power, heat or noise.
+bool isHeldBack(std::string_view profile);
 
 /// What a process's read and write calls moved and what of it reached storage, from its I/O accounting as
 /// `/proc/<pid>/io` writes it: the calls' four (`rchar`, `wchar`, `syscr`, `syscw`) and the storage's two

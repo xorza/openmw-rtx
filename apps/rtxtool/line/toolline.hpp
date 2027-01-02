@@ -13,7 +13,6 @@
 #include <apps/rtxtool/model/benchspec.hpp>
 #include <apps/rtxtool/model/expectations.hpp>
 #include <apps/rtxtool/model/film.hpp>
-#include <apps/rtxtool/model/findingkind.hpp>
 #include <apps/rtxtool/model/legselection.hpp>
 #include <apps/rtxtool/model/tour.hpp>
 #include <components/fallback/validate.hpp>
@@ -207,6 +206,7 @@ struct ToolLine {
         bool mCounters = false;
         std::filesystem::path mJson;
         std::filesystem::path mFrameTimes;
+        std::filesystem::path mTraces;
         std::filesystem::path mPerfControl;
         bool mPictures = false;
     };
@@ -253,8 +253,8 @@ struct ToolLine {
         LegSelection mLegs;
         float mFrameMs = 7.0f;
 
-        /// The costs that fail the run beside the faults (`--fail-on`).
-        std::vector<FindingKind> mFailOn;
+        /// The costs and signs that fail the run beside the faults (`--fail-on`).
+        std::vector<const Vitals::Flag*> mFailOn;
 
         /// What the content is known to meet (`--expected`), which fails no run.
         Expectations mExpected;

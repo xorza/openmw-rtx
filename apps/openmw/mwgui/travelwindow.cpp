@@ -131,13 +131,13 @@ void TravelWindow::setPtr(const MWWorld::Ptr& actor) {
         bool interior = true;
         const ESM::ExteriorCellLocation cellIndex
             = ESM::positionToExteriorCellLocation(dest.mPos.pos[0], dest.mPos.pos[1]);
-        const MWWorld::WorldModel& worldModel = *MWBase::Environment::get().getWorldModel();
+        MWWorld::WorldModel& worldModel = *MWBase::Environment::get().getWorldModel();
         if (cellname.empty()) {
             MWWorld::CellStore& cell = worldModel.getExterior(cellIndex);
             cellname = MWBase::Environment::get().getWorld()->getCellName(&cell);
             interior = false;
         } else {
-            const MWWorld::CellStore* destCell = worldModel.findCell(cellname, false);
+            const MWWorld::CellStore* destCell = worldModel.findCell(cellname);
             if (destCell == nullptr) {
                 Log(Debug::Error) << "Failed to add travel destination: unknown cell (" << cellname << ")";
                 continue;

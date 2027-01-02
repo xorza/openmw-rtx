@@ -23,7 +23,7 @@ void run(
 ) {
     for (std::uint64_t frame = 0; frame < count; ++frame) {
         at += gap;
-        const FrameLedger::Arrival arrival = times.arrive(at, AsideSpan{}, milliseconds(0), paused);
+        const FrameLedger::Arrival arrival = times.arrive(at, AsideSpan{}, milliseconds(0), {}, paused);
         times.leave(at + milliseconds(1), milliseconds(1), arrival.mSpend);
     }
 }

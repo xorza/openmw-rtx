@@ -88,6 +88,7 @@ constexpr std::array sChecks{
     CheckRow{ Check::StaticsNotDoubled, "statics-not-doubled", always },
     CheckRow{ Check::GatesAgree, "gates-agree", always },
     CheckRow{ Check::TexturesReadable, "textures-readable", always },
+    CheckRow{ Check::DiskAnswers, "disk-answers", always },
     CheckRow{ Check::RoomsHeld, "rooms-held", always },
     CheckRow{ Check::CameraStands, "camera-stands", standingStill },
     CheckRow{ Check::SkyNamed, "sky-named", namesItsSky },

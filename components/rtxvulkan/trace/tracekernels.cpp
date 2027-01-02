@@ -9,6 +9,7 @@
 #include <stdexcept>
 #include <string>
 
+#include <components/common/vitals/threadvitals.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/rtxvulkan/device/bringup/validation.hpp>
 #include <components/rtxvulkan/device/device.hpp>
@@ -429,7 +430,11 @@ Threads::JobProgress TraceKernels::await(const Rtx::KernelSet set, const std::ch
         return mCompiling.waitFor(patience);
     }
 
-    if (mDrawn.wait_for(patience) == std::future_status::ready) {
+    const bool drawn = [&] {
+        const Common::WaitScope waited("the drawing set's kernels", "compile hand");
+        return mDrawn.wait_for(patience) == std::future_status::ready;
+    }();
+    if (drawn) {
         mDrawn.get();
         return Threads::JobProgress{ .mMade = sDrawing, .mCount = sDrawing };
     }

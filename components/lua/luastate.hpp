@@ -21,6 +21,10 @@ namespace VFS {
 class Manager;
 }
 
+namespace Vitals {
+class Board;
+}
+
 namespace LuaUtil {
 
 std::string getLuaVersion();
@@ -122,7 +126,9 @@ void protectedCall(lua_State* luaState, Lambda&& f) {
 //         write to the Log rather than directly to stdout;
 class LuaState {
 public:
-    explicit LuaState(
+    /// @param board where a script's failure is raised (`ScriptsContainer::printError`). Outlives this.
+    LuaState(
+        Vitals::Board& board,
         const VFS::Manager* vfs,
         const ScriptsConfiguration* conf,
         const LuaStateSettings& settings = LuaStateSettings{}
@@ -168,6 +174,8 @@ public:
     void dropScriptCache() { mCompiledScripts.clear(); }
 
     const ScriptsConfiguration& getConfiguration() const { return *mConf; }
+
+    Vitals::Board& getBoard() const { return mBoard; }
 
     // Load internal Lua library. All libraries are loaded in one sandbox and shouldn't be exposed to scripts
     // directly.
@@ -217,6 +225,7 @@ private:
         std::int32_t mScriptIndex;
     };
 
+    Vitals::Board& mBoard;
     const LuaStateSettings mSettings;
 
     // Needed to track resource usage per script, must be initialized before mLuaHolder.

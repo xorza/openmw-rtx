@@ -18,6 +18,12 @@ What is held in main memory and on the device, and what gives way when either ru
   `research/2026-11-18-device-memory-as-the-system-counts-it.md`), carried between two reads by the caches' own flows
   *(user)*, since a read holds every allocating thread (`research/2026-11-20-heap-report-read-time.md`). Refused: a trim
   on a timer.
+- **Short of the reserve, the heap gives its free memory back** (`Resource::SystemSampler`), as systemd answers [memory
+  pressure](https://systemd.io/PRESSURE/). An arena's free memory serves that arena alone: under a cap of 6 GiB the
+  system ended the mod list with 1.5 GiB free on the heap, and with the trim the same tour ends holding 0.4
+  (`research/2027-01-02-tours-under-memory-limits.md`). A trim takes 20 to 55 ms, and a thread that allocates
+  from the arena being trimmed waits for it, so there is another only once 256 MiB more came free. Refused: 512 MiB,
+  whose fewer trims held single frames up to 100 ms.
 - **A read of the system's memory that failed is not a system that states none** (`Platform::MemoryUnread`): the last
   figure stands.
 - **No insertion waits on an eviction's destructors**: an evicted value dies off the lock and off the frame. Refused:
@@ -47,6 +53,32 @@ What is held in main memory and on the device, and what gives way when either ru
   of what a tile kept.
 - **A preload is a guess, skipped past the budget** (`CellPreloader`) and asked again later. Refused: waiting for room,
   which stalls the queue.
+
+## A cell's references
+
+**A cell stays, and its references come when asked for and go when nothing needs them** (`MWWorld::CellStore`). What
+play changed has to last as long as the game. The references themselves are made from the content and that record, and
+can be made again at any time. Upstream keeps every cell it ever asked anything of, which ends a long game on a small
+machine (`research/2027-01-02-cells-let-go.md`).
+
+- **Any access loads** (`CellStore::loaded`), so no caller can meet a cell that is not there, and looking a cell up
+  costs nothing. A lookup took a flag for it before, and a door asked for its label built the cell behind it for good.
+- **What is kept of a cell is what a save writes of it, by the same code** (`KeptReferences`). To let go and come back
+  is to save and load one cell, and a save copies the cells that are not loaded.
+- **Every loaded cell of the world is counted, and a fixed number may stand that nobody holds** (`LoadedCells`), as
+  [Skyrim keeps a buffer of cells](https://ck.uesp.net/wiki/UGridsToLoad). Past it one goes a frame, the longest unused
+  first. Refused: the caches' byte budget, which evicts on any thread and would make the number differ by machine, for
+  what is made again from memory.
+- **Who needs a cell holds it** (`CellHold`): the scene its active cells, the preloader what it preloaded, a sound that
+  of the object it comes from. A cell whose object stands in another stays as long as that one, and two that hold a
+  thing of each other's go together.
+- **An object is kept past a frame as its number** (`SafePtr`), which finds it wherever it is and loads its cell. A
+  `Ptr` into a cell nobody holds is good until the frame ends. Windows keep theirs, so nothing goes while one is open.
+- **A script runs only in a cell that stands around the player** (`LocalScripts`), which the list is told and every
+  addition is held to. Lua can put an object it made into a far cell, whose script upstream then ran there.
+- **Rest and recharge reach a cell as it comes back** (`IdleTime`). A save brings up to date first what still has
+  something to heal or to charge, and lets it go again.
+- **An ESM4 cell stays loaded once it is**, as upstream's save has no form for its references.
 
 ## What an entry counts
 

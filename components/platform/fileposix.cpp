@@ -10,6 +10,7 @@
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <sys/uio.h>
 #include <unistd.h>
 
 namespace Platform::File {
@@ -71,6 +72,20 @@ Result<std::size_t, std::error_code> readAt(
         done += static_cast<std::size_t>(amount);
     }
     return done;
+}
+
+CachedRead readCachedAt(
+    const Handle handle,
+    const std::uint64_t offset,
+    void* const data,
+    const std::size_t size
+) noexcept {
+    const iovec into{ .iov_base = data, .iov_len = size };
+    const ssize_t amount = ::preadv2(getNativeHandle(handle), &into, 1, static_cast<off_t>(offset), RWF_NOWAIT);
+    if (amount >= 0) {
+        return { .mBytes = static_cast<std::size_t>(amount), .mIsTold = true };
+    }
+    return { .mBytes = 0, .mIsTold = errno == EAGAIN || errno == EINTR };
 }
 
 void makeStandardErrorBinary() {}

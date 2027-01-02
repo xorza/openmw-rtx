@@ -181,7 +181,9 @@ CellReferences CellReferencesBuilder::finish() && {
         table.mExtras[node.mapped()] = std::move(node.key());
     }
     table.mCells = std::move(mCellIndices);
-    table.indexNames(mCells);
+    table.mNamesOfCells = std::move(mCells);
+    table.indexNames(table.mNamesOfCells);
+    table.indexNumbers();
     return table;
 }
 } // namespace ESM

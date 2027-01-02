@@ -109,6 +109,16 @@ public:
     /// @return true if there was data available for this terrain chunk
     bool getMinMaxHeights(float size, const osg::Vec2f& center, ESM::RefId worldspace, float& min, float& max) override;
 
+    /// Fill the positions of a terrain chunk's vertices alone, as `fillVertexBuffers` does. Reads the records of the
+    /// cells the chunk covers and no neighbour's, which the normals and the colours along a cell's border need.
+    void fillPositions(
+        std::int32_t lodLevel,
+        float size,
+        const osg::Vec2f& center,
+        ESM::RefId worldspace,
+        osg::Vec3Array& positions
+    ) override;
+
     /// Fill vertex buffers for a terrain chunk.
     /// @note May be called from background threads. Make sure to only call thread-safe functions from here!
     /// @note Vertices should be written in row-major order (a row is defined as parallel to the x-axis).

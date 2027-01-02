@@ -158,8 +158,14 @@ LuaStatePtr LuaState::createLuaRuntime(LuaState* luaState) {
     return state;
 }
 
-LuaState::LuaState(const VFS::Manager* vfs, const ScriptsConfiguration* conf, const LuaStateSettings& settings)
-    : mSettings(settings)
+LuaState::LuaState(
+    Vitals::Board& board,
+    const VFS::Manager* vfs,
+    const ScriptsConfiguration* conf,
+    const LuaStateSettings& settings
+)
+    : mBoard(board)
+    , mSettings(settings)
     , mLuaState([&] {
         LuaStatePtr state = createLuaRuntime(this);
         sol::set_default_state(state.get());

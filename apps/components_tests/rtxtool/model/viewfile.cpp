@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 
 #include <apps/components_tests/rtx/support/refusal.hpp>
+#include <apps/openmw/mwrender/rtx/run/framejudge.hpp>
 #include <apps/rtxtool/line/harnessfolder.hpp>
 #include <apps/rtxtool/line/verbs.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
@@ -155,8 +156,9 @@ TEST(RtxBenchSuiteTest, everySuiteNamesViewsThatExist) {
 
     // And what each mod list's tour names as known (`--expected`), read whole: the repack's four, and
     // none the PBR profile's, whose file its tour's task still names.
-    EXPECT_EQ(Expectations::load(disk, expectationsFile("mfr")).getEntries().size(), 4u);
-    EXPECT_TRUE(Expectations::load(disk, expectationsFile("pbr")).getEntries().empty());
+    constexpr std::array flags{ &MWRender::sRefused };
+    EXPECT_EQ(Expectations::load(disk, expectationsFile("mfr"), flags).getEntries().size(), 4u);
+    EXPECT_TRUE(Expectations::load(disk, expectationsFile("pbr"), flags).getEntries().empty());
 }
 
 /// **A run reads its shaders from a folder it names** (`--shaders`), a set another tree's build wrote, with

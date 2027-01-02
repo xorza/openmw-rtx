@@ -120,7 +120,7 @@ private:
 
     /// The lock between the frame and the reader, and the two waits across it. It guards the
     /// three below and nothing else.
-    Threads::Monitor mMonitor;
+    Threads::Monitor mMonitor{ "cell reader" };
 
     CellTable mTable;
 

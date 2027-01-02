@@ -61,6 +61,15 @@ void addModesOfThisSystem(std::vector<Mode>& into, std::string_view crashed) {
             .mReports = true,
             .mMarked = crashed }
     );
+    // **A kill no handler sees**, which leaves no report: the monitor says under its last line what the vitals were.
+    into.push_back(
+        { .mName = "killed",
+            .mHeadline = "",
+            .mRaised = {},
+            .mFollows = "In the last minute: crash-tests left 2 GiB to 90 MiB",
+            .mReports = false,
+            .mEndsBy = SIGKILL }
+    );
     // Under an AppImage's keeper: a crash, whose package the run outlasts; a
     // termination the keeper is sent and passes on; and a process from outside
     // the image, which neither the keeper waits for nor the monitor, though it
@@ -240,6 +249,9 @@ void prepareModeOfThisSystem(std::string_view mode) {
 }
 
 std::optional<std::int32_t> runModeOfThisSystem(std::string_view mode) {
+    if (mode == "killed") {
+        kill(getpid(), SIGKILL);
+    }
     if (mode == "folder-unopened" || mode == "report-unwritable" || mode == "configured-folder") {
         return livedOn();
     }

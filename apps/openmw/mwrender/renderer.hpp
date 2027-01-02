@@ -38,6 +38,14 @@ namespace Disk {
 class FileSystem;
 }
 
+namespace Debug {
+class LongestStage;
+}
+
+namespace Vitals {
+class Board;
+}
+
 namespace Threads {
 class ThreadSystem;
 }
@@ -108,9 +116,16 @@ struct RendererSpec {
     /// What the renderer's files are reached through, which outlives it.
     Disk::FileSystem& mDisk;
 
+    /// Where the renderer says how it is doing, which outlives it.
+    Vitals::Board& mBoard;
+
     /// The host's clock: what time it is and how long the frame now open stands for, which outlives the renderer.
     /// The ray tracer stamps what it says, which is what makes a stated step a run that repeats.
     MWRender::LoopClock& mClock;
+
+    /// Which stage of the game's update led up to the frame, which outlives the renderer: what a slow frame is named
+    /// by.
+    Debug::LongestStage& mLongestStage;
 
     /// `[Video] framerate limit`, in frames a second, or nought for none: the launcher's, not offered while the
     /// game runs.

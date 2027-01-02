@@ -21,7 +21,7 @@ struct SettingsFileParserTest : Test {
             = TestingOpenMW::outputFilePath(std::string(UnitTest::GetInstance()->current_test_info()->name()) + ".cfg");
 
         {
-            std::ofstream stream(path);
+            std::ofstream stream(path, std::ios::binary);
             stream << content;
             stream.close();
         }

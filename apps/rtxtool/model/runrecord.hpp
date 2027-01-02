@@ -88,7 +88,7 @@ public:
 
     /// Counts `check` and whether it held, keeping one that did not until `takeFailedChecks`. A check that did not
     /// hold fails the run, unless the run watches for findings, whose table judges it as a finding
-    /// (`FindingKind::CheckFailed`), where the content may be known to meet it (`Expectations`).
+    /// (`sCheckFailed`), where the content may be known to meet it (`Expectations`).
     void checked(Check check, bool held);
 
     /// Adds what the record gained since the last save to the file the request names (`RecordFiles::mJson`),

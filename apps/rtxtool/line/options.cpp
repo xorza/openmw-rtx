@@ -354,8 +354,8 @@ std::string ToolOptions::complainAbout(const bpo::parsed_options& line, const Ve
     return complaint;
 }
 
-ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
-    ToolOptions result{ .mDescription = bpo::options_description("Options"), .mOwners = {} };
+ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault, const FlagList flags) {
+    ToolOptions result{ .mDescription = bpo::options_description("Options"), .mOwners = {}, .mFlags = flags };
     auto declare = result.mDescription.add_options();
 
     // Every option says which commands read it, and there is no second door that
@@ -1054,6 +1054,14 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     );
 
     option(
+        { Verb::Bench, Verb::Tour }, "trace", bpo::value<std::string>()->default_value(""),
+        "also write into this folder what every thread waited for, read and worked on over the two seconds before each "
+        "of the eight longest frames, and from the start to the first measured frame, as Chrome's JSON, which "
+        "https://ui.perfetto.dev opens and `omw reads` tells the reads of. Keeps 100 MB of it in memory, so a run with "
+        "it is not the run its memory is quoted from"
+    );
+
+    option(
         { Verb::Bench }, "perf-control", bpo::value<std::string>()->default_value(""),
         "turn a `perf record --delay=-1 --control=fifo:<path>` on around each "
         "place's measured frames, so the profile holds those frames and not "
@@ -1395,9 +1403,10 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     option(
         { Verb::Tour }, "fail-on", bpo::value<std::string>()->default_value(""),
         std::format(
-            "the costs that fail a tour beside its faults, comma "
-            "separated: {}. A fault always fails it: {}",
-            listFindingKinds(FindingVerdict::Cost), listFindingKinds(FindingVerdict::Fault)
+            "the costs and signs that fail a tour beside its faults, comma "
+            "separated: {}, {}. A fault always fails it: {}",
+            listFlags(flags, Vitals::Weight::Cost), listFlags(flags, Vitals::Weight::Sign),
+            listFlags(flags, Vitals::Weight::Fault)
         )
     );
     option(
@@ -1739,6 +1748,7 @@ ToolLine ToolOptions::read(Disk::FileSystem& disk, const bpo::variables_map& var
     bench.mCounters = on("counters");
     bench.mJson = text("json");
     bench.mFrameTimes = text("frame-times");
+    bench.mTraces = text("trace");
     bench.mPerfControl = text("perf-control");
     bench.mPictures = on("pictures");
 
@@ -1824,14 +1834,14 @@ ToolLine ToolOptions::read(Disk::FileSystem& disk, const bpo::variables_map& var
         throw LineRefused(std::format("--pace={} is neither card nor real", pace));
     }
     for (const std::string& kind : splitNames(text("fail-on"))) {
-        const std::optional<FindingKind> found = findingNamed(kind);
-        if (!found.has_value()) {
+        const Vitals::Flag* const found = flagNamed(mFlags, kind);
+        if (found == nullptr) {
             throw LineRefused(std::format("--fail-on names no kind of finding called \"{}\"", kind));
         }
-        tour.mFailOn.push_back(*found);
+        tour.mFailOn.push_back(found);
     }
     if (const std::string& expected = text("expected"); !expected.empty()) {
-        tour.mExpected = Expectations::load(disk, expectationsFile(expected));
+        tour.mExpected = Expectations::load(disk, expectationsFile(expected), mFlags);
     }
 
     line.mNav.mTiles = text("tiles");

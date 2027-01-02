@@ -8,6 +8,7 @@
 
 #include <components/esm/refid.hpp>
 #include <components/esm3/cellref.hpp>
+#include <components/esm3/refnum.hpp>
 
 #include "placedreference.hpp"
 
@@ -34,6 +35,9 @@ public:
     /// The cells a reference of `name` stands in, those outdoors first.
     std::span<const RefId> cellsHolding(const RefId& name) const;
 
+    /// The cell the reference of `number` is placed in, a deleted one too; null where no file has one.
+    const RefId* cellOf(const RefNum& number) const;
+
     /// What unlocks a reference that stands, each once.
     std::span<const RefId> keys() const { return mKeys; }
 
@@ -47,6 +51,7 @@ private:
     };
 
     void indexNames(std::span<const RefId> cells);
+    void indexNumbers();
 
     std::vector<PlacedReference> mPlaced; // cell by cell
     std::vector<std::size_t> mStarts; // each cell's first, and the end of the last
@@ -55,5 +60,7 @@ private:
     std::unordered_map<RefId, Named> mNames;
     std::vector<RefId> mHolding; // name by name
     std::vector<RefId> mKeys;
+    std::vector<RefId> mNamesOfCells; // as `mStarts` has them
+    std::vector<std::uint32_t> mByNumber; // `mPlaced`, by number
 };
 } // namespace ESM

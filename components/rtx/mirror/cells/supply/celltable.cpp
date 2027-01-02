@@ -288,12 +288,12 @@ std::optional<CellPick> CellTable::pick() {
     // The groundcover first: the cells around the eye, where a plant missing is seen at once.
     const std::size_t waiting = countWaiting(mRecords);
     if (const std::optional<std::size_t> grass = findAdmissible(mRecords, &CellRecord::mGrassStage, waiting)) {
-        mRecords[*grass].mGrassStage = Reading{};
-        return CellPick{ .mCell = mRecords[*grass].mCell, .mKind = ReadKind::Grass };
+        const Wanted wanted = std::get<Wanted>(std::exchange(mRecords[*grass].mGrassStage, Reading{}));
+        return CellPick{ .mCell = mRecords[*grass].mCell, .mKind = ReadKind::Grass, .mWantedSince = wanted.mSince };
     }
     if (const std::optional<std::size_t> cell = findAdmissible(mRecords, &CellRecord::mCellStage, waiting)) {
-        mRecords[*cell].mCellStage = Reading{};
-        return CellPick{ .mCell = mRecords[*cell].mCell, .mKind = ReadKind::Cell };
+        const Wanted wanted = std::get<Wanted>(std::exchange(mRecords[*cell].mCellStage, Reading{}));
+        return CellPick{ .mCell = mRecords[*cell].mCell, .mKind = ReadKind::Cell, .mWantedSince = wanted.mSince };
     }
     return std::nullopt;
 }

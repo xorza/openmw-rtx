@@ -18,6 +18,7 @@
 #include <initializer_list>
 #include <iostream>
 #include <latch>
+#include <mutex>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -26,17 +27,25 @@
 #include <thread>
 #include <vector>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/crashcatcher/crashanswering.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/crashcatcher/crashsummary.hpp>
+#include <components/crashcatcher/crashvitals.hpp>
 #include <components/crashcatcher/notes/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/files/conversion.hpp>
 #include <components/platform/process.hpp>
 #include <components/platform/thread.hpp>
+#include <components/platform/userhome.hpp>
 #include <components/platform/wholefile.hpp>
 #include <components/startup/logging.hpp>
+#include <components/threads/thread.hpp>
+#include <components/threads/threadsystem.hpp>
+#include <components/vitals/board.hpp>
+#include <components/vitals/figure.hpp>
+#include <components/vitals/flag.hpp>
 
 #include "crashtestssystem.hpp"
 #include "zipreader.hpp"
@@ -67,6 +76,9 @@ std::vector<Mode> modesOfThisSystem() {
         // the main thread and 70 more, of which the table's 64 slots hold 64.
         { "note-table-full", "Crash: ", raised.mFault, "7 threads found the note table full", true, crashed },
         { "hang", "Hang: no frame for", {}, "W] Hang: frames again after", true, draws },
+        // A hang's report says what each thread stands in, and who holds it.
+        { "hang-behind-a-lock", "Hang: no frame for", {}, "s for the lock \"crash-tests kept\", held by thread ", true,
+            draws },
         { "slow-end", "", {}, "crash-tests lived on", false },
         { "hang-after-pause", "Hang: no frame for", {}, "crash-tests lived on", true, draws },
         { "recovers-before-end", "Hang: no frame for", {}, "W] Hang: the game drew again before End was answered", true,
@@ -175,6 +187,25 @@ void stopUntilHangLogged(const std::filesystem::path& folder) {
     follows(folder, "Hang: no frame for", std::chrono::seconds(30));
 }
 
+constexpr Vitals::Flag sLow{ .mName = "crash-tests-low", .mWeight = Vitals::Weight::Sign };
+
+/// Memory that ran out within a second, and a flag raised about a file under the user's home.
+void writeVitals(Vitals::Board& board) {
+    const Vitals::Figure left = board.addFigure("crash-tests left", Vitals::Unit::Bytes, Vitals::Kind::Level);
+    const auto now = std::chrono::steady_clock::now();
+    left.set(2048.0 * 1024.0 * 1024.0);
+    board.sample(now - std::chrono::seconds(1));
+    left.set(90.0 * 1024.0 * 1024.0);
+    board.sample(now);
+    const std::optional<std::filesystem::path> home = Platform::userHome();
+    board.raise(sLow, { .mSubject = Files::pathToUnicodeString(home.value_or("/") / "mesh.nif") });
+}
+
+/// What the log says of it, the home it names as `~`.
+const std::string sVitalsMoved = "In the last minute: crash-tests left 2 GiB to 90 MiB";
+const std::string sVitalsFlagged = "Flagged: crash-tests-low \"~"
+    + std::string(1, static_cast<char>(std::filesystem::path::preferred_separator)) + "mesh.nif\" 0 s before the end";
+
 /// **Started the way the game starts**: `wrapApplication` starts the catcher with its reports in
 /// `<folder>/user data/crashes`, and `setupLogging` opens the log and hands it over with the configured
 /// folder, `<folder>/configured`, so what a mode writes afterwards goes through the stream the game writes its
@@ -185,6 +216,8 @@ std::int32_t run(std::string_view mode, const std::filesystem::path& folder) {
     Crash::setHangLimit(std::chrono::seconds(2));
     Crash::annotate("mode", mode);
     const Crash::NoteScope noted("running the mode \"{}\"", mode);
+    Vitals::Board board(Crash::boardRoom());
+    writeVitals(board);
 
     if (mode == "null-read") {
         // Kept in this frame's memory and in no register the call keeps: what finds it is the
@@ -247,6 +280,23 @@ std::int32_t run(std::string_view mode, const std::filesystem::path& folder) {
         frames(20);
         return livedOn();
     }
+    if (mode == "hang-behind-a-lock") {
+        frames(5);
+        Threads::ThreadSystem threads(2);
+        Mutex kept{ "crash-tests kept" };
+        std::latch held(1);
+        const Threads::Thread keeper = threads.start("keeper", Threads::Priority::Normal, [&] {
+            const std::scoped_lock lock(kept);
+            held.count_down();
+            follows(folder, "Hang: no frame for", std::chrono::seconds(30));
+        });
+        held.wait();
+        {
+            const std::scoped_lock lock(kept);
+        }
+        frames(20);
+        return livedOn();
+    }
     if (mode == "slow-end") {
         // Frames, and then an end that outlasts the limit after the application returned:
         // `main` waits it out, as a slow teardown or a sanitizer's leak check does.
@@ -306,8 +356,8 @@ std::int32_t run(std::string_view mode, const std::filesystem::path& folder) {
     return 2;
 }
 
-/// The summary stream of a minidump, or nothing where it has none.
-std::optional<std::string> summaryOf(const std::filesystem::path& dump) {
+/// The stream of `type` of a minidump, or nothing where it has none.
+std::optional<std::string> streamOf(const std::filesystem::path& dump, const std::uint32_t type) {
     const std::optional<std::string> read = contentsOf(dump);
     if (!read.has_value()) {
         return std::nullopt;
@@ -329,7 +379,7 @@ std::optional<std::string> summaryOf(const std::filesystem::path& dump) {
     const std::uint32_t directory = word(12);
     for (std::uint32_t i = 0; i < streams; ++i) {
         const std::size_t entry = directory + i * 12;
-        if (word(entry) == Crash::sSummaryStream && word(entry + 8) + std::size_t{ word(entry + 4) } <= bytes.size()) {
+        if (word(entry) == type && word(entry + 8) + std::size_t{ word(entry + 4) } <= bytes.size()) {
             return bytes.substr(word(entry + 8), word(entry + 4));
         }
     }
@@ -557,17 +607,29 @@ std::optional<std::string> check(
             }
         }
 
+        for (const std::string& vital : { sVitalsMoved, sVitalsFlagged }) {
+            if (std::ranges::none_of(said, [&](const std::string& line) { return line.ends_with(vital); })) {
+                return "the summary does not say \"" + vital + "\"";
+            }
+        }
+
         const std::vector<std::filesystem::path> dumps = dumpsIn(folder);
         if (dumps.size() != due) {
             return std::to_string(dumps.size()) + " dumps where " + std::to_string(due) + " were due";
         }
         for (const std::string& headline : headlines) {
             if (std::ranges::none_of(dumps, [&](const std::filesystem::path& dump) {
-                    const std::optional<std::string> summary = summaryOf(dump);
+                    const std::optional<std::string> summary = streamOf(dump, Crash::sSummaryStream);
                     return summary.has_value() && summary->find(headline) != std::string::npos;
                 })) {
                 return "no dump carries the summary " + headline;
             }
+        }
+
+        const std::optional<std::string> history = streamOf(dumps.front(), Crash::sHistoryStream);
+        if (!history.has_value() || history->find("\tcrash-tests left, bytes\n") == std::string::npos
+            || !history->ends_with("\t94371840\n")) {
+            return "the dump does not carry the vitals' history";
         }
 
         if (mode.mHeap) {

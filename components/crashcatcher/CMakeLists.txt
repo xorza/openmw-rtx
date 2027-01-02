@@ -24,8 +24,11 @@ openmw_add_library(
         openmw-crash-notes
         openmw-debug
         openmw-platform
+        openmw-vitals
     PRIVATE_DEPENDS
         openmw-common-bytes
+        openmw-common-time
+        openmw-common-vitals
         openmw-files
     LINKS
         crashpad_client
@@ -49,8 +52,10 @@ openmw_add_library(
         crashpadmonitor.cpp
         crashpadsummarysource.cpp
         crashpage.cpp
+        crashstands.cpp
         crashsessionend.cpp
         crashsummary.cpp
+        crashvitals.cpp
         ${system_sources}
     HEADERS
         crash.hpp
@@ -66,9 +71,11 @@ openmw_add_library(
         crashpadmonitorsystem.hpp
         crashpadsummarysource.hpp
         crashpage.hpp
+        crashstands.hpp
         crashsessionend.hpp
         crashsummary.hpp
         crashuncaught.hpp
+        crashvitals.hpp
 )
 
 # What Crashpad defines for its own directory and its headers read: the files that include them see

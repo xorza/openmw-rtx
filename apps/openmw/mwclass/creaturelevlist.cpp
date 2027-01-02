@@ -4,12 +4,14 @@
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/world.hpp>
+#include <apps/openmw/mwmechanics/actorutil.hpp>
 #include <apps/openmw/mwmechanics/creaturestats.hpp>
 #include <apps/openmw/mwmechanics/levelledlist.hpp>
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/customdata.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/manualref.hpp>
+#include <apps/openmw/mwworld/modelstopreload.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/esm3/actoridconverter.hpp>
 #include <components/esm3/creaturelevliststate.hpp>
@@ -18,12 +20,13 @@
 #include "preloadmodels.hpp"
 
 namespace MWClass {
-void CreatureLevList::getModelsToPreload(
-    const MWWorld::ConstPtr& ptr,
-    std::vector<VFS::Path::NormalizedView>& models
-) const {
+void CreatureLevList::getModelsToPreload(const MWWorld::ConstPtr& ptr, MWWorld::ModelsToPreload& models) const {
     const MWWorld::LiveCellRef<ESM::CreatureLevList>* ref = ptr.get<ESM::CreatureLevList>();
-    appendLevelledCreatureModels(*MWBase::Environment::get().getESMStore(), *ref->mBase, models);
+    const MWWorld::Ptr player = MWMechanics::getPlayer();
+    appendLevelledCreatureModels(
+        *MWBase::Environment::get().getESMStore(), *ref->mBase, player.getClass().getCreatureStats(player).getLevel(),
+        models
+    );
 }
 
 class CreatureLevListCustomData : public MWWorld::TypedCustomData<CreatureLevListCustomData> {
