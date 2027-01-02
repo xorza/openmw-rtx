@@ -15,6 +15,7 @@
 #include <apps/openmw/mwrender/rtx/run/framejudge.hpp>
 #include <apps/openmw/mwrender/rtx/run/framereport.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
+#include <apps/rtxtool/model/frametraces.hpp>
 #include <apps/rtxtool/model/runphase.hpp>
 #include <apps/rtxtool/model/runrecord.hpp>
 #include <apps/rtxtool/model/tourwatch.hpp>
@@ -201,6 +202,13 @@ private:
     /// What the current stop's staging holds its world under until it stands whole, or nothing once let go of,
     /// and for a flight that goes on from the stop before, which is never staged.
     std::optional<Staging::Hold> mHold;
+
+    /// The harness's own, and the game's.
+    Disk::FileSystem& mDisk;
+    const Disk::FileSystem& mGameDisk;
+
+    /// Where the run is traced (`SessionRequest::mTraces`).
+    std::optional<FrameTraces> mTraces;
 
     /// What a tour meets, where the request watches for findings (`SessionRequest::mWatching`).
     std::optional<TourWatch> mWatch;

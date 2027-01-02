@@ -119,3 +119,16 @@ happened to. What threads of one name noted is added up for that kind of thread 
   a content may have good ones. Only a wait for another of the game's threads counts as `frame-waited`, as waiting for
   the card or for the limiter is how a frame is paced.
 - **What leads up to the first frame that is judged is not**: it was spent behind a loading screen or between two legs.
+
+## A trace of a run
+
+- **The tallies say how long and how often, a trace says when**: `--trace=<folder>` on `bench` and `tour` writes what
+  every thread did before each of the longest frames, and from the start to the first measured one. Off otherwise, as
+  its log takes 100 MB.
+- **The log is read between two stops**, so that no measured frame pays for it. It has to reach back over a whole stop;
+  where it does not, the trace says that it is cut.
+- **Chrome's JSON**, which [Perfetto opens](https://perfetto.dev/docs/getting-started/other-formats). It calls the
+  format a legacy one, but it keeps the slices and the names we need. Refused: Perfetto's own format, which needs its
+  library or a writer for its encoding; and arrows from a waiter to its holder, as a note names the kind of thread and
+  not the thread.
+- **`omw reads` tells the reads of a trace**: what was read twice, and what out of order.

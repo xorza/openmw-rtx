@@ -105,6 +105,7 @@ Result<void, Platform::IoError> FileSystem::readInto(
     row.mReadBytes.fetch_add(bytes, relaxed);
     row.mSize.store(bytes, relaxed);
     call.setSubject(row.mIndex);
+    call.setAt(0);
     call.setBytes(bytes);
     return read;
 }

@@ -206,6 +206,7 @@ struct ToolLine {
         bool mCounters = false;
         std::filesystem::path mJson;
         std::filesystem::path mFrameTimes;
+        std::filesystem::path mTraces;
         std::filesystem::path mPerfControl;
         bool mPictures = false;
     };

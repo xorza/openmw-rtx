@@ -40,6 +40,7 @@
 #include <apps/rtxtool/model/blockfile.hpp>
 #include <apps/rtxtool/model/exitstatus.hpp>
 #include <apps/rtxtool/model/film.hpp>
+#include <apps/rtxtool/model/frametraces.hpp>
 #include <apps/rtxtool/model/hourdescription.hpp>
 #include <apps/rtxtool/model/linerefused.hpp>
 #include <apps/rtxtool/model/navbuild.hpp>
@@ -52,6 +53,7 @@
 #include <apps/rtxtool/pictures/noise.hpp>
 #include <components/common/language/asserts.hpp>
 #include <components/common/language/result.hpp>
+#include <components/common/vitals/deedlog.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/disk/filesystem.hpp>
@@ -796,7 +798,11 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     // Once the run has the CPUs it is kept to, which are what its hands are counted by.
     Vitals::Board board(Crash::boardRoom());
     const Startup::LogCounting logCounting(board);
-    Threads::ThreadSystem threads(Platform::Process::usableCpuCount());
+    std::optional<Common::DeedLog> deeds;
+    if (!read.mBench.mTraces.empty()) {
+        deeds.emplace(FrameTraces::sDeedsMost);
+    }
+    Threads::ThreadSystem threads(Platform::Process::usableCpuCount(), deeds.has_value() ? &*deeds : nullptr);
     const Vitals::Watch watch(
         threads, gameDisk, board, *chosen == Verb::Tour ? Vitals::Speaks::Never : Vitals::Speaks::InTheLog
     );

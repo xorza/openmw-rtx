@@ -5,6 +5,7 @@ openmw_add_library(
     PRIVATE_DEPENDS
         openmw-common-text
     SOURCES
+        deedlog.cpp
         heldlocks.cpp
         lockorder.cpp
         roletallies.cpp
@@ -12,6 +13,7 @@ openmw_add_library(
         threadvitals.cpp
     HEADERS
         deed.hpp
+        deedlog.hpp
         frameshare.hpp
         heldlocks.hpp
         label.hpp

@@ -1054,6 +1054,14 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault, const Fl
     );
 
     option(
+        { Verb::Bench, Verb::Tour }, "trace", bpo::value<std::string>()->default_value(""),
+        "also write into this folder what every thread waited for, read and worked on over the two seconds before each "
+        "of the eight longest frames, and from the start to the first measured frame, as Chrome's JSON, which "
+        "https://ui.perfetto.dev opens and `omw reads` tells the reads of. Keeps 100 MB of it in memory, so a run with "
+        "it is not the run its memory is quoted from"
+    );
+
+    option(
         { Verb::Bench }, "perf-control", bpo::value<std::string>()->default_value(""),
         "turn a `perf record --delay=-1 --control=fifo:<path>` on around each "
         "place's measured frames, so the profile holds those frames and not "
@@ -1740,6 +1748,7 @@ ToolLine ToolOptions::read(Disk::FileSystem& disk, const bpo::variables_map& var
     bench.mCounters = on("counters");
     bench.mJson = text("json");
     bench.mFrameTimes = text("frame-times");
+    bench.mTraces = text("trace");
     bench.mPerfControl = text("perf-control");
     bench.mPictures = on("pictures");
 

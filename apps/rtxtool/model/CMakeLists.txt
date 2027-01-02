@@ -2,6 +2,7 @@ openmw_add_library(
     openmw-rtxtool-model
     DEPENDS
         openmw-threads
+        openmw-common-vitals
         openmw-common-language
         openmw-common-text
         openmw-rtx-shaders
@@ -22,7 +23,6 @@ openmw_add_library(
         openmw-rtx-base
         openmw-sky
     PRIVATE_DEPENDS
-        openmw-common-vitals
         openmw-disk
         openmw-common-bytes
         openmw-common-containers
@@ -55,6 +55,7 @@ openmw_add_library(
         heapdescription.cpp
         hourdescription.cpp
         legselection.cpp
+        frametraces.cpp
         longestframes.cpp
         measurewindow.cpp
         navbuild.cpp
@@ -96,6 +97,7 @@ openmw_add_library(
         hourdescription.hpp
         legselection.hpp
         linerefused.hpp
+        frametraces.hpp
         longestframes.hpp
         longestkept.hpp
         measurewindow.hpp

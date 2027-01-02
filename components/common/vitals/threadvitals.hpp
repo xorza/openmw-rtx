@@ -11,6 +11,7 @@
 #include "threadclock.hpp"
 
 namespace Common {
+class DeedLog;
 class LockOrder;
 class RoleTallies;
 class Stretch;
@@ -21,15 +22,22 @@ class ThreadSlot;
 /// notes nothing. One made where another stands takes its place until it goes.
 class ThreadVitals {
 public:
+    struct Shared {
+        LockOrder& mOrder;
+
+        /// Where a run is traced.
+        DeedLog* mLog = nullptr;
+    };
+
     /// @param thread the system's id of the calling thread.
-    /// @param order what the threads that share locks with this one are handed too.
+    /// @param shared what the threads that share locks with this one are handed too.
     /// @param clock this thread's, where its time is to be told apart (`takeFrameShare`): read at both ends of each
     ///     stretch, which costs about a microsecond, so for a thread that waits seldom.
     ThreadVitals(
         Label role,
         std::uint64_t thread,
         RoleTallies& tallies,
-        LockOrder& order,
+        const Shared& shared,
         ThreadClock* clock = nullptr
     );
     ~ThreadVitals();
@@ -75,7 +83,10 @@ private:
     static inline constinit thread_local ThreadVitals* sOfThisThread = nullptr;
     static inline constinit thread_local ThreadSlot* sSlotOfThisThread = nullptr;
 
+    const Label mRole;
+    const std::uint64_t mThread;
     RoleTallies& mTallies;
+    DeedLog* const mLog;
     ThreadSlot* mSlot;
     ThreadVitals* mBefore;
 
@@ -100,6 +111,8 @@ public:
     void setBytes(const std::uint64_t bytes) { mDeed.mBytes = bytes; }
 
     void setSubject(const std::uint64_t subject) { mDeed.mSubject = subject; }
+
+    void setAt(const std::uint64_t at) { mDeed.mAt = at; }
 
 private:
     void tellSlot() const;

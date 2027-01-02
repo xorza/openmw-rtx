@@ -28,6 +28,7 @@ from driver import (
     noise,
     package,
     perf,
+    reads,
     recordtable,
     remote,
     repeat,
@@ -117,6 +118,9 @@ omw [flavour] <verb> [args]: one grammar for every build, on the desk and in CI,
                                record, each figure's difference a place. Of a nav's nav.jsonl, how long
                                the tiles took to build or the questions to answer, and against another
                                whether the tiles are the same; no flavour
+  reads <trace>                what a run's trace (--trace) says of its reads, a file a line: how many
+                               bytes, how many of them again, and how often a read began elsewhere than
+                               where the last one ended; of a folder, the start's; no flavour
   crash <dump> [symbols]       a player's crash dump or package, every thread named and lined,
                                against the symbols of the build that wrote it: a -symbols.zip or a
                                folder of one, the build folder, or the newest in out/dist/ that holds
@@ -246,6 +250,7 @@ def _help(args: list[str]) -> int:
 BUILDLESS_VERBS: dict[str, Callable[[list[str]], int]] = {
     "help": _help,
     "record": recordtable.record,
+    "reads": reads.read_trace,
     "crash": crash.read_crash,
     "format": formatting.format_tree,
     "upstream-diff": upstream.diff,

@@ -13,6 +13,7 @@ target_sources(
         common/locking/mutex.cpp
         common/vitals/label.cpp
         common/vitals/roletallies.cpp
+        common/vitals/deedlog.cpp
         common/vitals/threadvitals.cpp
         common/vitals/timespread.cpp
         common/text/cut.cpp
@@ -175,6 +176,7 @@ target_sources(
         rtxtool/model/framejudge.cpp
         rtxtool/model/heapdescription.cpp
         rtxtool/model/legselection.cpp
+        rtxtool/model/frametraces.cpp
         rtxtool/model/longestframes.cpp
         rtxtool/model/longestkept.cpp
         rtxtool/model/measurewindow.cpp

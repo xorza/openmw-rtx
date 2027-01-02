@@ -57,7 +57,7 @@ void waitFor(Mutex& mutex, const Holds holds) {
     std::binary_semaphore held(0);
     std::binary_semaphore asked(0);
     const std::jthread holder([&] {
-        const ThreadVitals own("holder", 1, others, order);
+        const ThreadVitals own("holder", 1, others, { order });
         if (holds == Holds::AtIdle) {
             ThreadVitals::slotOfThisThread()->setIdle();
         }
@@ -80,7 +80,7 @@ TEST_F(ThreadVitalsTest, aHeldLockIsNotedOnceAndAFreeOneNever) {
     Mutex mutex("tested");
     waitFor(mutex, Holds::Awake);
 
-    const ThreadVitals own("waiter", 1, mTallies, mOrder);
+    const ThreadVitals own("waiter", 1, mTallies, { mOrder });
     {
         const std::scoped_lock lock(mutex);
     }
@@ -100,7 +100,7 @@ TEST_F(ThreadVitalsTest, aHeldLockIsNotedOnceAndAFreeOneNever) {
 /// A wait for a holder that runs only where nothing else wants a CPU is counted beside the wait itself.
 TEST_F(ThreadVitalsTest, aWaitForAHolderAtIdleIsSaid) {
     Mutex mutex("tested");
-    const ThreadVitals own("waiter", 1, mTallies, mOrder);
+    const ThreadVitals own("waiter", 1, mTallies, { mOrder });
     waitFor(mutex, Holds::AtIdle);
     ASSERT_TRUE(tallyOf(Doing::BehindIdle, "tested").has_value());
     EXPECT_EQ(tallyOf(Doing::BehindIdle, "tested")->mSum, tallyOf(Doing::Lock, "tested")->mSum);
@@ -110,7 +110,7 @@ TEST_F(ThreadVitalsTest, aWaitForAHolderAtIdleIsSaid) {
 /// never more than the wait.
 TEST_F(ThreadVitalsTest, theHoldersTimeInACallIsPartOfTheWait) {
     Mutex mutex("tested");
-    const ThreadVitals own("waiter", 1, mTallies, mOrder);
+    const ThreadVitals own("waiter", 1, mTallies, { mOrder });
     waitFor(mutex, Holds::InACall);
     const std::optional<Tally> behind = tallyOf(Doing::BehindCall, "tested");
     ASSERT_TRUE(behind.has_value());
@@ -124,7 +124,7 @@ TEST_F(ThreadVitalsTest, theHoldersTimeInACallIsPartOfTheWait) {
 TEST_F(ThreadVitalsTest, aConditionsWaitIsNotedWhereItWaited) {
     Mutex mutex("tested");
     Condition condition;
-    const ThreadVitals own("waiter", 1, mTallies, mOrder);
+    const ThreadVitals own("waiter", 1, mTallies, { mOrder });
 
     std::unique_lock lock(mutex);
     condition.wait(lock, [] { return true; });
@@ -149,10 +149,10 @@ TEST_F(ThreadVitalsTest, aConditionsWaitIsNotedWhereItWaited) {
 TEST_F(ThreadVitalsTest, aThreadPastTheLastSlotNotesAllTheSame) {
     EXPECT_EQ(ThreadVitals::ofThisThread(), nullptr);
     {
-        const ThreadVitals outer("outer", 1, mTallies, mOrder);
+        const ThreadVitals outer("outer", 1, mTallies, { mOrder });
         EXPECT_EQ(ThreadVitals::slotOfThisThread()->getRole(), Label("outer"));
         {
-            const ThreadVitals inner("inner", 1, mTallies, mOrder);
+            const ThreadVitals inner("inner", 1, mTallies, { mOrder });
             EXPECT_EQ(ThreadVitals::ofThisThread(), &inner);
             EXPECT_EQ(ThreadVitals::slotOfThisThread()->getRole(), Label("inner"));
         }
@@ -168,7 +168,7 @@ TEST_F(ThreadVitalsTest, aThreadPastTheLastSlotNotesAllTheSame) {
     }
     EXPECT_LE(taken.size(), ThreadSlot::sMost);
     {
-        const ThreadVitals own("without", 1, mTallies, mOrder);
+        const ThreadVitals own("without", 1, mTallies, { mOrder });
         EXPECT_EQ(ThreadVitals::slotOfThisThread(), nullptr);
         {
             const Stretch call(Doing::Call, "read");
@@ -199,7 +199,7 @@ public:
 TEST_F(ThreadVitalsTest, aFramesStatesAddUpToTheFrame) {
     StatedClock clock;
     clock.mNow.mRan = milliseconds(500);
-    ThreadVitals own("frame", 1, mTallies, mOrder, &clock);
+    ThreadVitals own("frame", 1, mTallies, { mOrder }, &clock);
 
     clock.pass(milliseconds(2), milliseconds(2), milliseconds(0));
     {
@@ -249,7 +249,7 @@ TEST_F(ThreadVitalsTest, aFramesStatesAddUpToTheFrame) {
 /// ready, it is among the unnamed.
 TEST_F(ThreadVitalsTest, aStretchInsideAnotherIsCountedOnce) {
     StatedClock clock;
-    ThreadVitals own("frame", 1, mTallies, mOrder, &clock);
+    ThreadVitals own("frame", 1, mTallies, { mOrder }, &clock);
     {
         Stretch call(Doing::Call, "read");
         call.setBytes(4096);
@@ -294,7 +294,7 @@ std::optional<ThreadStand> findStand(const std::uint64_t thread) {
 TEST_F(ThreadVitalsTest, theTableSaysWhatAThreadStandsIn) {
     constexpr std::uint64_t self = 0xFFFF'0001;
     {
-        const ThreadVitals own("a thread of a very long name", self, mTallies, mOrder);
+        const ThreadVitals own("a thread of a very long name", self, mTallies, { mOrder });
         ASSERT_TRUE(findStand(self).has_value());
         EXPECT_STREQ(findStand(self)->mRole, "a thread of a very long") << "cut to what it holds";
         EXPECT_EQ(findStand(self)->mSince, 0);

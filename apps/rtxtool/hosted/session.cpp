@@ -22,6 +22,7 @@
 #include <apps/openmw/mwrender/rtx/rtxrenderer.hpp>
 #include <apps/openmw/mwrender/rtx/rtxstart.hpp>
 #include <apps/openmw/mwworld/datetimemanager.hpp>
+#include <apps/rtxtool/model/exitstatus.hpp>
 #include <apps/rtxtool/model/finding.hpp>
 #include <apps/rtxtool/model/placefigures.hpp>
 #include <apps/rtxtool/model/placereport.hpp>
@@ -36,6 +37,7 @@
 #include <components/platform/process.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/startup/logging.hpp>
+#include <components/threads/threadsystem.hpp>
 #include <components/vitals/board.hpp>
 #include <components/vitals/watch/useflags.hpp>
 
@@ -60,12 +62,18 @@ Session::Session(
     , mBoard(board)
     , mJudge(threads, gameDisk, board, slowFor(mRequest))
     , mInstalled{ .mSetup = mRequest.rendererSetup(), .mRun = *this }
+    , mDisk(disk)
+    , mGameDisk(gameDisk)
     , mRecord(threads, disk)
     , mHome(threads, disk, mRequest.mKeys, mRequest.mHomePictures)
     , mMeasurer(threads, disk, gameDisk, mRequest, mRecord)
     , mWriter(disk) {
     if (!mRequest.mAgainst.empty()) {
         mRecord.readReference(mRequest.mAgainst);
+    }
+    if (!mRequest.mTraces.empty()) {
+        assert(threads.getDeedLog() != nullptr && "a traced run whose threads keep no log");
+        mTraces.emplace(*threads.getDeedLog());
     }
 
     mRecord.begin(
@@ -163,7 +171,15 @@ void Session::endedEarly() {
 }
 
 SessionResult Session::conclude() {
-    return mRecord.conclude(mNote.getLeft());
+    SessionResult result = mRecord.conclude(mNote.getLeft());
+    if (mTraces.has_value()) {
+        if (const Result<void, std::string> written = mTraces->write(mDisk, mRequest.mTraces, mGameDisk);
+            !written.isOk()) {
+            Log(Debug::Error) << "The traces are not all written: " << written.error();
+            result.mExitStatus = worseOf(result.mExitStatus, ExitStatus::Failed);
+        }
+    }
+    return result;
 }
 
 bool Session::watchesWindow() const {
@@ -547,6 +563,10 @@ void Session::frame(const MWRender::FrameContext& context, const MWRender::Frame
     mJudge.judge(
         report, mMeasurer.getMeasuredSpan().has_value() ? MWRender::Judges::Everything : MWRender::Judges::ContentAlone
     );
+    if (const std::optional<ClosedSpan>& measured = mMeasurer.getMeasuredSpan();
+        mTraces.has_value() && measured.has_value()) {
+        mTraces->frame(stop.mPlace.mName, measured->mSpend.seen(), report.mArrived);
+    }
     if (mWatch.has_value()) {
         mWatch->frame(mWorldWatch.frameOf(context, report, mMeasurer.getMeasuredSpan()), mWorldWatch);
         takeRaised(mWorldWatch);
@@ -612,6 +632,9 @@ void Session::endStop(const Stop& stop, const MWRender::FrameContext& context, c
                             "  the system's memory read in {:.2f} ms at the most, and the stop's end in {:.2f}",
                             Common::millisecondsOf(ended.mPeak.mSystemRead), ended.mSampleMs
                         );
+    if (mTraces.has_value()) {
+        mTraces->endStop();
+    }
     Vitals::raiseUse(mBoard, ended.mThreads, ended.mDisk);
     if (mWatch.has_value()) {
         takeRaised(mWorldWatch);

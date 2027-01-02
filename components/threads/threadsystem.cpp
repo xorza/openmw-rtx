@@ -21,10 +21,17 @@
 #include <components/platform/thread.hpp>
 
 namespace Threads {
-ThreadSystem::ThreadSystem(const std::size_t cpus)
+ThreadSystem::ThreadSystem(const std::size_t cpus, Common::DeedLog* const log)
     : mCpus(cpus)
+    , mLog(log)
     , mOwnClock(Platform::clockOfThisThread())
-    , mOwn("main", Platform::Process::currentThreadId(), roleOf("main").mTallies, mLockOrder, mOwnClock.get()) {
+    , mOwn(
+          "main",
+          Platform::Process::currentThreadId(),
+          roleOf("main").mTallies,
+          { .mOrder = mLockOrder, .mLog = mLog },
+          mOwnClock.get()
+      ) {
     assert(cpus >= 1 && "a process with no CPU");
 }
 
@@ -82,9 +89,9 @@ ThreadSystem::BatchNote::~BatchNote() {
     }
 }
 
-ThreadSystem::Noting::Noting(Role& role, Common::LockOrder& order)
+ThreadSystem::Noting::Noting(Role& role, const Common::ThreadVitals::Shared& shared)
     : mRole(role)
-    , mVitals(role.mName, Platform::Process::currentThreadId(), role.mTallies, order) {
+    , mVitals(role.mName, Platform::Process::currentThreadId(), role.mTallies, shared) {
     mRole.mStarted.fetch_add(1, std::memory_order_relaxed);
     mRole.mAlive.fetch_add(1, std::memory_order_relaxed);
 }

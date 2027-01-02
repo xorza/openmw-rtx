@@ -433,6 +433,9 @@ struct SessionRequest {
     /// Where a window appends a film's key on every Home press, or empty for none.
     std::filesystem::path mKeys;
 
+    /// Where what every thread did around the longest frames goes (`FrameTraces`), or empty for none.
+    std::filesystem::path mTraces;
+
     /// Where a window writes the picture of every Home press, the press's block inside it.
     std::filesystem::path mHomePictures;
 

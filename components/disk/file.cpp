@@ -29,6 +29,7 @@ Result<std::size_t, std::error_code> File::readAt(
     constexpr std::memory_order relaxed = std::memory_order_relaxed;
     Common::Stretch read(Common::Doing::Call, "read");
     read.setSubject(mRow->mIndex);
+    read.setAt(offset);
 
     Platform::File::CachedRead cached;
     if (mRow->mTellsCached.load(relaxed)) {

@@ -160,7 +160,8 @@ The user runs the harness through the Zed tasks in `.zed/tasks.json`, one task a
 - Profiling: `./omw profile` for the CPU, into `out/release/perf/` (`--offcpu` says where it waits); read the full
   reports beside the summary. `./omw heap` for the heap, a tour's first leg under heaptrack into
   `out/release/heap/`, never heaptrack by hand: its interpreter can outgrow the machine's memory, and the verb holds
-  the run to a cap. For the GPU,
+  the run to a cap. `--trace=<folder>` on a bench or a tour says what each thread waited for, read and worked on before
+  the longest frames (`docs/vitals.md`), and `./omw reads` what a start read twice. For the GPU,
   `./omw release exec nsys profile ./openmw-rtxtool bench ...`.
 
 ## Conventions

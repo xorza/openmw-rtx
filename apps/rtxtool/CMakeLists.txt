@@ -73,6 +73,7 @@ set(hosted_depends
     openmw-common-math
     openmw-common-text
     openmw-common-time
+    openmw-common-vitals
     openmw-common-random
     openmw-common-containers
     openmw-platform

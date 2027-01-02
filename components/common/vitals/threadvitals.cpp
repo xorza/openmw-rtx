@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "deed.hpp"
+#include "deedlog.hpp"
 #include "frameshare.hpp"
 #include "label.hpp"
 #include "roletallies.hpp"
@@ -27,13 +28,16 @@ ThreadVitals::ThreadVitals(
     const Label role,
     const std::uint64_t thread,
     RoleTallies& tallies,
-    LockOrder& order,
+    const Shared& shared,
     ThreadClock* const clock
 )
-    : mTallies(tallies)
+    : mRole(role)
+    , mThread(thread)
+    , mTallies(tallies)
+    , mLog(shared.mLog)
     , mSlot(ThreadSlot::take(role, thread))
     , mBefore(std::exchange(sOfThisThread, this))
-    , mHeldLocks(order) {
+    , mHeldLocks(shared.mOrder) {
     sSlotOfThisThread = mSlot;
     if (clock != nullptr) {
         mMeasured.emplace(Measured{ .mClock = *clock, .mBegan = clock->read() });
@@ -50,6 +54,9 @@ ThreadVitals::~ThreadVitals() {
 
 void ThreadVitals::note(const Deed& deed) {
     mTallies.add(deed);
+    if (mLog != nullptr) {
+        mLog->add(mThread, mRole, deed);
+    }
 }
 
 FrameShare ThreadVitals::takeFrameShare() {

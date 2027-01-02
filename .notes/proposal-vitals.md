@@ -662,7 +662,6 @@ One commit each, and the tree works after every one.
 
 **Threads and files**
 
-16. **The trace**, and `omw reads`.
 
 At the end: `./omw gate`, `repeat --pairs=10`, and one tour a content with the flags on. Its findings go to `ISSUES.md`,
 the decisions to a new `docs/vitals.md` and to `docs/harness.md`, the list in `todo.md` goes, and so does this file.

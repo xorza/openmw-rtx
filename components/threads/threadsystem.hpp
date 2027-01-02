@@ -18,6 +18,7 @@
 
 #include <components/common/locking/mutex.hpp>
 #include <components/common/vitals/deed.hpp>
+#include <components/common/vitals/deedlog.hpp>
 #include <components/common/vitals/label.hpp>
 #include <components/common/vitals/lockorder.hpp>
 #include <components/common/vitals/roletallies.hpp>
@@ -60,7 +61,8 @@ inline constexpr std::size_t sAnyAmount = std::numeric_limits<std::size_t>::max(
 class ThreadSystem {
 public:
     /// @param cpus how many CPUs the process may use (`Platform::Process::usableCpuCount`).
-    explicit ThreadSystem(std::size_t cpus);
+    /// @param log where a traced run keeps its deeds, which outlives this.
+    explicit ThreadSystem(std::size_t cpus, Common::DeedLog* log = nullptr);
 
     /// On the thread that made it. Asserts that every thread it started has ended.
     ~ThreadSystem();
@@ -174,6 +176,9 @@ public:
         }
     }
 
+    /// Where its threads' deeds are kept, in a traced run.
+    const Common::DeedLog* getDeedLog() const { return mLog; }
+
     /// Every kind of thread there was so far, in the order of their first.
     void read(std::vector<RoleFigures>& into) const;
 
@@ -214,7 +219,7 @@ private:
     /// A thread that notes for its role, from its first line to its last.
     class Noting {
     public:
-        Noting(Role& role, Common::LockOrder& order);
+        Noting(Role& role, const Common::ThreadVitals::Shared& shared);
         ~Noting();
         Noting(const Noting&) = delete;
         Noting& operator=(const Noting&) = delete;
@@ -257,9 +262,10 @@ private:
     std::jthread spawn(const std::string_view name, Role& role, const Priority priority, Work work) {
         return Platform::startThread(
             name,
-            [running = Running(mRunning), &role, &order = mLockOrder, priority,
+            [running = Running(mRunning), &role,
+                shared = Common::ThreadVitals::Shared{ .mOrder = mLockOrder, .mLog = mLog }, priority,
                 work = std::move(work)](const std::stop_token& stop) mutable {
-                const Noting noting(role, order);
+                const Noting noting(role, shared);
                 takePriority(priority);
                 if constexpr (std::is_invocable_v<Work&, const std::stop_token&>) {
                     work(stop);
@@ -278,6 +284,8 @@ private:
 
     /// Of the locks that its threads take, this one's own among them.
     Common::LockOrder mLockOrder;
+
+    Common::DeedLog* const mLog;
 
     std::unique_ptr<Common::ThreadClock> mOwnClock;
 
