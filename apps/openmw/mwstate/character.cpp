@@ -147,8 +147,11 @@ MWState::Character::Character(Disk::FileSystem& disk, std::filesystem::path save
 void MWState::Character::cleanup() {
     if (mSlots.empty()) {
         // All slots are gone, no need to keep the empty directory. One that still holds something, as a save whose
-        // header would not parse, is not removed.
-        std::ignore = mDisk.remove(mPath);
+        // header would not parse, is not removed, which the system would do where it is a link.
+        if (const Result<std::vector<Disk::Entry>, std::error_code> left = mDisk.list(mPath);
+            left.isOk() && left.value().empty()) {
+            std::ignore = mDisk.remove(mPath);
+        }
     }
 }
 
