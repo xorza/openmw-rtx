@@ -9,6 +9,7 @@
 #include <osg/ref_ptr>
 #include <osgViewer/ViewerEventHandlers>
 
+#include <components/common/locking/mutex.hpp>
 #include <components/threads/guarded.hpp>
 
 namespace Disk {
@@ -39,6 +40,9 @@ private:
     const std::filesystem::path mScreenshotPath;
     const std::string mScreenshotFormat;
     const std::function<void(std::string)> mCallback;
+
+    /// Held from a name's choice until its file stands, as two workers would else take one name.
+    Mutex mNaming{ "screenshot name" };
 };
 
 class AsyncScreenCaptureOperation : public osgViewer::ScreenCaptureHandler::CaptureOperation {

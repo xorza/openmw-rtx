@@ -59,6 +59,7 @@ private:
 /// Writes `image` under the first number that is free in `folder`, and answers its name, none where it failed.
 std::string writeScreenshotToFile(
     Disk::FileSystem& disk,
+    Mutex& naming,
     const std::filesystem::path& folder,
     const std::string& format,
     const osg::Image& image
@@ -76,6 +77,7 @@ std::string writeScreenshotToFile(
         return {};
     }
 
+    const std::scoped_lock hold(naming);
     std::int32_t shotCount = 0;
     std::string name;
     do {
@@ -109,7 +111,7 @@ WriteScreenshotToFileOperation::WriteScreenshotToFileOperation(
 void WriteScreenshotToFileOperation::operator()(const osg::Image& image, const std::uint32_t /*contextId*/) {
     std::string fileName;
     try {
-        fileName = writeScreenshotToFile(mDisk, mScreenshotPath, mScreenshotFormat, image);
+        fileName = writeScreenshotToFile(mDisk, mNaming, mScreenshotPath, mScreenshotFormat, image);
     } catch (const std::exception& e) {
         Log(Debug::Error) << "Failed to write screenshot to file with path=\"" << mScreenshotPath << "\", format=\""
                           << mScreenshotFormat << "\": " << e.what();
