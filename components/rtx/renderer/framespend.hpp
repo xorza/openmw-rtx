@@ -62,6 +62,9 @@ enum class Timing : std::uint32_t {
     Named,
     Unnamed,
 
+    /// The host's thread in calls to the disk, run or not: a share of the frame across all four.
+    Files,
+
     /// How many there are, which `NamedEnum` holds the table below to: a timing added here and
     /// not there would index past `FrameSpend::mMs`.
     Count,
@@ -89,6 +92,7 @@ inline constexpr NamedEnum sTimings{ std::array{
     std::pair{ Timing::Ready, std::string_view("ready") },
     std::pair{ Timing::Named, std::string_view("named") },
     std::pair{ Timing::Unnamed, std::string_view("unnamed") },
+    std::pair{ Timing::Files, std::string_view("files") },
 } };
 
 inline constexpr std::size_t sTimingCount = sTimings.mNames.size();
@@ -129,7 +133,7 @@ struct FrameSpend {
     FrameSpend closedBy(const FrameSpend& arriving) const {
         FrameSpend closed = *this;
         for (const Timing timing : { Timing::Frame, Timing::Update, Timing::Interface, Timing::Hidden, Timing::Sleep,
-                 Timing::Ran, Timing::Ready, Timing::Named, Timing::Unnamed }) {
+                 Timing::Ran, Timing::Ready, Timing::Named, Timing::Unnamed, Timing::Files }) {
             closed.at(timing) = arriving.at(timing);
         }
         return closed;

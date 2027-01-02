@@ -69,7 +69,14 @@ namespace RtxTool {
 /// somebody closes both end, and only the first ever reaches `finish`.
 class Session final : public MWRender::RtxRun, public OMW::EngineHost {
 public:
-    Session(Threads::ThreadSystem& threads, Disk::FileSystem& disk, Vitals::Board& board, SessionRequest request);
+    /// @param disk the harness's own, `gameDisk` what the game it measures reads through.
+    Session(
+        Threads::ThreadSystem& threads,
+        Disk::FileSystem& disk,
+        const Disk::FileSystem& gameDisk,
+        Vitals::Board& board,
+        SessionRequest request
+    );
 
     /// Pinned: its measurer holds the request and the record beside it, and its installed run
     /// answers to it, by reference. The request is as it was asked from here on, which nothing rewrites.

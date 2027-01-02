@@ -42,6 +42,7 @@ FrameLedger::Arrival FrameLedger::arrive(
         = Common::millisecondsOf(share.mReady.value_or(std::chrono::nanoseconds::zero()));
     arrival.mSpend.at(Rtx::Timing::Named) = Common::millisecondsOf(share.mNamed);
     arrival.mSpend.at(Rtx::Timing::Unnamed) = Common::millisecondsOf(share.unnamed());
+    arrival.mSpend.at(Rtx::Timing::Files) = Common::millisecondsOf(share.mInCalls);
     arrival.mClosed = mBehind->mSpend.closedBy(arrival.mSpend);
     return arrival;
 }

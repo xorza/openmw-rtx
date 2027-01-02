@@ -199,8 +199,8 @@ std::int32_t runApplication(std::int32_t argc, char* argv[]) {
     Vitals::Board board(Crash::boardRoom());
     const Startup::LogCounting logCounting(board);
     Threads::ThreadSystem threads(Platform::Process::usableCpuCount());
-    const Vitals::Watch watch(threads, board, Vitals::Speaks::InTheLog);
     Disk::FileSystem disk;
+    const Vitals::Watch watch(threads, disk, board, Vitals::Speaks::InTheLog);
     Files::ConfigurationManager cfgMgr(disk);
     MWRender::PlayedHost host(cfgMgr);
     std::unique_ptr<OMW::Engine> engine = std::make_unique<OMW::Engine>(cfgMgr, threads, disk, board);

@@ -34,6 +34,7 @@
 #include <apps/rtxtool/model/runrecord.hpp>
 #include <components/common/math/aabb.hpp>
 #include <components/common/math/math.hpp>
+#include <components/disk/use.hpp>
 #include <components/esm3/refnum.hpp>
 #include <components/measures/constants.hpp>
 #include <components/measures/worldposition.hpp>
@@ -321,6 +322,17 @@ bool checkHolds(
                 Sky::nameOf(*facts.mWeather)
             );
             return standing == facts.mWeather && !next.has_value();
+        }
+
+        case Check::DiskAnswers: {
+            found = std::format("{} calls refused{}", facts.mDisk.mFailures, [&] {
+                std::string files;
+                for (const Disk::FileUse& file : facts.mDisk.mRefused) {
+                    files += std::format("{}\"{}\"", files.empty() ? ", of " : ", ", file.mName);
+                }
+                return files;
+            }());
+            return facts.mDisk.mFailures == 0;
         }
 
         case Check::Finite: {

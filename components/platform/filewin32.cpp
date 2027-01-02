@@ -82,6 +82,10 @@ Result<std::size_t, std::error_code> readAt(
     return done;
 }
 
+CachedRead readCachedAt(Handle, std::uint64_t, void*, std::size_t) noexcept {
+    return {};
+}
+
 void makeStandardErrorBinary() {
     static_cast<void>(_setmode(_fileno(stderr), _O_BINARY));
 }

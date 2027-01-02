@@ -1,5 +1,6 @@
 #include "watch.hpp"
 
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <stop_token>
@@ -7,6 +8,7 @@
 #include <utility>
 
 #include <components/debug/debuglog.hpp>
+#include <components/disk/filesystem.hpp>
 #include <components/platform/thread.hpp>
 #include <components/threads/thread.hpp>
 #include <components/threads/threadsystem.hpp>
@@ -35,8 +37,9 @@ Debug::Level levelOf(const Weight weight) {
 }
 } // namespace
 
-Watch::Watch(Threads::ThreadSystem& threads, Board& board, const Speaks speaks)
+Watch::Watch(Threads::ThreadSystem& threads, const Disk::FileSystem& disk, Board& board, const Speaks speaks)
     : mUse(threads)
+    , mDiskUse(disk)
     , mBoard(board)
     , mMachine(board)
     , mTeller(board, speaks)
@@ -51,8 +54,10 @@ Watch::~Watch() {
     mThread = Threads::Thread();
     look();
     mTeller.finish(mTold);
-    if (std::string threads = mUse.take().describe(sRowsSaid); !threads.empty()) {
-        mTold.push_back({ .mWeight = Weight::Sign, .mText = std::move(threads) });
+    for (std::string& lines : std::array{ mUse.take().describe(sRowsSaid), mDiskUse.take().describe(sRowsSaid) }) {
+        if (!lines.empty()) {
+            mTold.push_back({ .mWeight = Weight::Sign, .mText = std::move(lines) });
+        }
     }
     write();
 }

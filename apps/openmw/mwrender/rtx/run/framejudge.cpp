@@ -49,6 +49,7 @@ constexpr std::array sRows{
     Row{ Rtx::Timing::Ready, "frame: no CPU free" },
     Row{ Rtx::Timing::Named, "frame: waited" },
     Row{ Rtx::Timing::Unnamed, "frame: stood unnamed" },
+    Row{ Rtx::Timing::Files, "frame: at a file" },
 };
 
 /// Shorter than this, standing still explains no slow frame.
@@ -71,6 +72,9 @@ void describeStill(const Common::FrameShare& share, std::string& into) {
         if (const double atFile = Common::millisecondsOf(wait->mByInCalls); atFile >= sWorthSayingMs) {
             std::format_to(std::back_inserter(into), ", {:.1f} of it at a file", atFile);
         }
+    }
+    if (const double atFile = Common::millisecondsOf(share.mInCalls); atFile >= sWorthSayingMs) {
+        std::format_to(std::back_inserter(into), "; at the disk for {:.1f}", atFile);
     }
     const double readyMs = Common::millisecondsOf(share.mReady.value_or(std::chrono::nanoseconds::zero()));
     if (readyMs >= sWorthSayingMs) {

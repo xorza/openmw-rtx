@@ -48,14 +48,20 @@ std::chrono::nanoseconds slowFor(const SessionRequest& request) {
 }
 } // namespace
 
-Session::Session(Threads::ThreadSystem& threads, Disk::FileSystem& disk, Vitals::Board& board, SessionRequest request)
+Session::Session(
+    Threads::ThreadSystem& threads,
+    Disk::FileSystem& disk,
+    const Disk::FileSystem& gameDisk,
+    Vitals::Board& board,
+    SessionRequest request
+)
     : mRequest(std::move(request))
     , mBoard(board)
     , mJudge(board, slowFor(mRequest))
     , mInstalled{ .mSetup = mRequest.rendererSetup(), .mRun = *this }
     , mRecord(threads, disk)
     , mHome(threads, disk, mRequest.mKeys, mRequest.mHomePictures)
-    , mMeasurer(threads, disk, mRequest, mRecord)
+    , mMeasurer(threads, disk, gameDisk, mRequest, mRecord)
     , mWriter(disk) {
     if (!mRequest.mAgainst.empty()) {
         mRecord.readReference(mRequest.mAgainst);
@@ -600,7 +606,7 @@ void Session::endStop(const Stop& stop, const MWRender::FrameContext& context, c
                      << describeCounted(
                             "  it spent", mRecord.spentAt(mRecord.getPlaces().size() - 1), ended.mHeld.mCaches
                         )
-                     << describeThreads(ended.mThreads)
+                     << describeThreads(ended.mThreads) << describeDisk(ended.mDisk)
                      << std::format(
                             "  the system's memory read in {:.2f} ms at the most, and the stop's end in {:.2f}",
                             Common::millisecondsOf(ended.mPeak.mSystemRead), ended.mSampleMs

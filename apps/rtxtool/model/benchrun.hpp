@@ -105,6 +105,9 @@ enum class Check {
     /// Every texture the scene named could be read; an unreadable one is drawn grey.
     TexturesReadable,
 
+    /// The disk refused the game nothing since the stop before. A file that is not there is no refusal.
+    DiskAnswers,
+
     /// Nothing the world's mirror fills grew past the room it was made with, at any frame of the
     /// run (`MWRender::WorldMirror::countPastRoom`): a growth moves every entry on the frame a
     /// cell arrives, which the rooms exist to keep off the frame path.

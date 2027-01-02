@@ -219,6 +219,8 @@ TEST_F(ThreadVitalsTest, aFramesStatesAddUpToTheFrame) {
     EXPECT_EQ(next.mRan, milliseconds(4));
     EXPECT_EQ(next.mNamed, milliseconds(0));
     EXPECT_FALSE(next.mLongestWait.has_value());
+    EXPECT_EQ(next.mInCalls, milliseconds(0));
+    EXPECT_FALSE(next.mLongestCall.has_value());
 }
 
 /// **A stretch inside another is counted once**, and a call is no wait: 6 ms of a call with a wait of 4 in it, and a
@@ -228,7 +230,9 @@ TEST_F(ThreadVitalsTest, aStretchInsideAnotherIsCountedOnce) {
     StatedClock clock;
     ThreadVitals own("frame", mTallies, &clock);
     {
-        const Stretch call(Doing::Call, "read");
+        Stretch call(Doing::Call, "read");
+        call.setBytes(4096);
+        call.setSubject(7);
         clock.pass(milliseconds(2), milliseconds(0), milliseconds(0));
         const WaitScope waited("inside");
         clock.pass(milliseconds(4), milliseconds(0), milliseconds(0));
@@ -248,6 +252,11 @@ TEST_F(ThreadVitalsTest, aStretchInsideAnotherIsCountedOnce) {
     EXPECT_FALSE(share.mPagesFetched.has_value());
     ASSERT_TRUE(share.mLongestWait.has_value());
     EXPECT_EQ(share.mLongestWait->mLabel, Label("after"));
+    EXPECT_EQ(share.mInCalls, milliseconds(6)) << "the wait in it is part of the call";
+    ASSERT_TRUE(share.mLongestCall.has_value());
+    EXPECT_EQ(share.mLongestCall->mLabel, Label("read"));
+    EXPECT_EQ(share.mLongestCall->mBytes, 4096u);
+    EXPECT_EQ(share.mLongestCall->mSubject, 7u);
     EXPECT_EQ(tallyOf(Doing::Wait, "inside")->mSum, milliseconds(4)) << "noted all the same";
 }
 } // namespace

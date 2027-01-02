@@ -2,11 +2,16 @@
 
 #include <vector>
 
+#include <components/disk/use.hpp>
 #include <components/threads/thread.hpp>
 #include <components/threads/use.hpp>
 
 #include "machine.hpp"
 #include "teller.hpp"
+
+namespace Disk {
+class FileSystem;
+}
 
 namespace Threads {
 class ThreadSystem;
@@ -19,7 +24,7 @@ class Board;
 /// is recorded too. What it does at its end says how the session went.
 class Watch {
 public:
-    Watch(Threads::ThreadSystem& threads, Board& board, Speaks speaks);
+    Watch(Threads::ThreadSystem& threads, const Disk::FileSystem& disk, Board& board, Speaks speaks);
     ~Watch();
 
     Watch(const Watch&) = delete;
@@ -30,6 +35,7 @@ private:
     void write();
 
     Threads::UseReader mUse;
+    Disk::DiskReader mDiskUse;
     Board& mBoard;
     Machine mMachine;
     Teller mTeller;

@@ -17,6 +17,8 @@
 #include <apps/rtxtool/model/recordline.hpp>
 #include <components/common/vitals/deed.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/disk/filefigures.hpp>
+#include <components/disk/use.hpp>
 #include <components/platform/heap.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/image/texturedata.hpp>
@@ -314,12 +316,34 @@ TEST(RtxRecordLineTest, theRecordWritesThePlacesSceneMemoryAndContentWhole) {
             .mP99 = std::chrono::milliseconds(9),
             .mLongest = std::chrono::milliseconds(10) } },
     };
+    const Disk::FileFigures file{ .mSize = 21,
+        .mOpens = 22,
+        .mReads = 23,
+        .mReadBytes = 24,
+        .mDriveBytes = 25,
+        .mWrittenBytes = 26,
+        .mFailures = 27 };
+    place.mDisk = Disk::DiskUse{ .mFiles = 1,
+        .mAll = file,
+        .mNotThere = 2,
+        .mFailures = 3,
+        .mOpenNow = 4,
+        .mOpenMost = 5,
+        .mMostRead = { { .mName = "a.bsa", .mFigures = file } },
+        .mOpenedAgain = {},
+        .mRefused = {} };
     const std::string json = recordPlaceLine(place, place.mCounted);
+    constexpr std::string_view disk
+        = R"("disk": {"files": 1, "size": 21, "opens": 22, "reads": 23, "readBytes": 24, "driveBytes": 25, )"
+          R"("writtenBytes": 26, "failures": 27, "notThere": 2, "refused": 3, "openNow": 4, "openMost": 5, )"
+          R"("mostRead": [{"name": "a.bsa", "size": 21, "opens": 22, "reads": 23, "readBytes": 24, )"
+          R"("driveBytes": 25, "writtenBytes": 26, "failures": 27}], "openedAgain": [], "mostRefused": []}}})";
+    EXPECT_NE(json.find(disk), std::string::npos) << json;
     constexpr std::string_view threads
         = R"("threads": {"main": {"ours": true, "alive": 1, "started": 0, "ranMs": 8.000, "readyMs": null}, )"
           R"("driver": {"ours": false, "alive": 2, "started": 3, "ranMs": 1.500, "readyMs": 4.000}}, )"
           R"("deeds": [{"what": "behind call", "name": "object cache", "count": 5, "bytes": 6, "sumMs": 7.0000, )"
-          R"("medianMs": 1.2500, "p99Ms": 9.0000, "worstMs": 10.0000}]}})";
+          R"("medianMs": 1.2500, "p99Ms": 9.0000, "worstMs": 10.0000}], )";
     EXPECT_NE(json.find(threads), std::string::npos) << json;
 
     constexpr std::string_view scene

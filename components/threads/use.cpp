@@ -200,6 +200,18 @@ std::string ThreadsUse::describe(const std::size_t most) const {
     }
     addLine(text, "Work lay in the queues", queues);
 
+    std::string calls;
+    for (const DeedUse* const call : longestOf(mDeeds, Common::Doing::Call, most)) {
+        std::format_to(
+            std::back_inserter(calls),
+            "{}\"{}\" {} times for {:.1f} ms, {:.3f} at the median, {:.1f} p99, {:.1f} at "
+            "the longest",
+            comma(calls), call->mLabel.getText(), call->mCount, millisecondsOf(call->mSum),
+            millisecondsOf(call->mMedian), millisecondsOf(call->mP99), millisecondsOf(call->mLongest)
+        );
+    }
+    addLine(text, "Stood in calls", calls);
+
     std::string batches;
     for (const DeedUse* const batch : longestOf(mDeeds, Common::Doing::Batch, most)) {
         const DeedUse* const turns = find(mDeeds, Common::Doing::Turn, batch->mLabel);

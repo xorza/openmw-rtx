@@ -71,6 +71,9 @@ struct Deed {
     std::chrono::nanoseconds mTook{};
     std::uint64_t mBytes = 0;
 
+    /// Whoever notes it says what it means: the disk, which file.
+    std::uint64_t mSubject = 0;
+
     /// The kind of thread that held the lock or gave the word, where that is known, and how long it stood in calls
     /// meanwhile.
     std::optional<Label> mBy = std::nullopt;

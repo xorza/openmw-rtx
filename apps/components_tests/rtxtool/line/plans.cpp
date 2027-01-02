@@ -84,6 +84,7 @@ protected:
         return plan(
             Command{ .mThreads = mThreads,
                 .mDisk = mDisk,
+                .mGameDisk = mDisk,
                 .mBoard = mBoard,
                 .mLine = mLine,
                 .mConfig = mConfig,
@@ -165,8 +166,8 @@ TEST_F(RtxPlanTest, checkHoldsTheQueueAndAsksWhatEachPlaceCanAnswer) {
         stop.mActions.mChecks,
         (std::vector<Check>{ Check::WalkTwice, Check::SurfacesDescribed, Check::LightsPlaced, Check::GroundReaches,
             Check::GroundStands, Check::LightsNotDoubled, Check::StaticsNotDoubled, Check::GatesAgree,
-            Check::TexturesReadable, Check::RoomsHeld, Check::CameraStands, Check::SkyNamed, Check::FramesOverlap,
-            Check::QueueHeld, Check::Finite })
+            Check::TexturesReadable, Check::DiskAnswers, Check::RoomsHeld, Check::CameraStands, Check::SkyNamed,
+            Check::FramesOverlap, Check::QueueHeld, Check::Finite })
     ) << "a still place under a hold, with no route to cross";
 
     const HostedRun unheld = planOf(
@@ -446,7 +447,7 @@ TEST_F(RtxPlanTest, aTourPlansWhereTheWorldStandsAndGoesOnPastAFailedLeg) {
             stop.mActions.mChecks,
             (std::vector<Check>{ Check::WalkTwice, Check::SurfacesDescribed, Check::LightsPlaced, Check::GroundReaches,
                 Check::GroundStands, Check::LightsNotDoubled, Check::StaticsNotDoubled, Check::GatesAgree,
-                Check::TexturesReadable, Check::RoomsHeld, Check::Finite })
+                Check::TexturesReadable, Check::DiskAnswers, Check::RoomsHeld, Check::Finite })
         ) << stop.mPlace.mName
           << ": every claim a track can answer";
     }

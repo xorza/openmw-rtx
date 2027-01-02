@@ -23,8 +23,12 @@ struct FrameShare {
     /// Pages fetched from a disk, where the system says: a name for part of the unnamed.
     std::optional<std::uint64_t> mPagesFetched = std::nullopt;
 
-    /// The longest wait that lay in no other.
+    /// In calls that may block, run or not: a share of the whole, and no state.
+    std::chrono::nanoseconds mInCalls{};
+
+    /// The longest wait and the longest call that lay in no other.
     std::optional<Deed> mLongestWait = std::nullopt;
+    std::optional<Deed> mLongestCall = std::nullopt;
 
     /// What is left: the driver's own locks, the heap's, a page from a disk.
     std::chrono::nanoseconds unnamed() const {

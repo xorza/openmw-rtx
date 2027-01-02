@@ -662,7 +662,6 @@ One commit each, and the tree works after every one.
 
 **Threads and files**
 
-11. **The files' figures**, the harness's second `FileSystem`, and the claim of `check` that the disk refused nothing.
 12. **The disk that fails**, and the tests that use it. What they find is fixed here. Needs no other step.
 13. **Their flags**, and the expected files for the three contents. A test a flag: raised just past its limit, and not
     at it.
@@ -682,6 +681,10 @@ the decisions to a new `docs/vitals.md` and to `docs/harness.md`, the list in `t
 - **`LockOrder`, `DeedLog` and the time ready come with their steps** (14, 16 and 9), so no commit holds a type that
   nothing uses. A recursive mutex knows no holder, as only its last unlock would end it and it does not count them. The
   waits of the file writer's and the chunk supply's own threads, which end by a stop token, are not noted.
-- **The time in calls comes as a row with the files' figures** (11), as nothing notes a call before.
 
 ## Found
+
+- **Entries of the content store are read again and again**: in two legs of a tour one is read 39 times on vanilla and
+  338 on the mod list, and ten more 80 times each. An entry is a prepared model or a chain, so the work of reading it
+  is done again each time.
+- **A texture of a leg is read for twice its size** (`tx_goblinskin.dds`, 2.00 of its size in six reads).

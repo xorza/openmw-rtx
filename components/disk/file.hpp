@@ -2,11 +2,14 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <span>
 #include <system_error>
 
 #include <components/common/language/result.hpp>
 #include <components/platform/file.hpp>
+
+#include "filetable.hpp"
 
 namespace Disk {
 /// **A file open to be read by position, by any number of threads at once**, and closed as it goes. Move-only, and made
@@ -21,8 +24,16 @@ public:
 private:
     friend class FileSystem;
 
-    explicit File(Platform::File::ScopedHandle handle);
+    struct Leaving {
+        void operator()(FileTable* files) const { files->countClosed(); }
+    };
 
+    /// Counted open from here to its end.
+    File(Platform::File::ScopedHandle handle, FileTable& files, FileTable::Row& row);
+
+    /// What this counts into, `mFiles` also as what is told once it closes.
+    std::unique_ptr<FileTable, Leaving> mFiles;
+    FileTable::Row* mRow;
     Platform::File::ScopedHandle mHandle;
 };
 } // namespace Disk

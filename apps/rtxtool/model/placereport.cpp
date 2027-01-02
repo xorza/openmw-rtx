@@ -18,6 +18,7 @@
 #include <apps/rtxtool/instruments/threadcounters.hpp>
 #include <components/common/bytes/mebibytes.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/disk/use.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/mirror/cells/contentmemory.hpp>
 #include <components/rtx/mirror/cells/read/readermemory.hpp>
@@ -293,14 +294,26 @@ std::string describeCounted(const std::string_view lead, const Counters& spent, 
     return under.empty() ? under : std::format("{}:\n", lead) + under;
 }
 
-std::string describeThreads(const Threads::ThreadsUse& use) {
+namespace {
+constexpr std::size_t sRowsSaid = 3;
+
+std::string indented(const std::string& lines) {
     std::string text;
-    for (const auto line : std::views::split(use.describe(3), '\n')) {
+    for (const auto line : std::views::split(lines, '\n')) {
         if (!line.empty()) {
             text += std::format("    {}\n", std::string_view(line.begin(), line.end()));
         }
     }
     return text;
+}
+} // namespace
+
+std::string describeThreads(const Threads::ThreadsUse& use) {
+    return indented(use.describe(sRowsSaid));
+}
+
+std::string describeDisk(const Disk::DiskUse& use) {
+    return indented(use.describe(sRowsSaid));
 }
 
 std::string describeStalled(const std::string_view lead, const Platform::Process::MachineStalls& stalled) {

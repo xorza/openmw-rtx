@@ -216,6 +216,7 @@ void RunRecord::add(BenchPlace place) {
         added.mHeld.mCaches
     );
     mReport += describeThreads(added.mThreads);
+    mReport += describeDisk(added.mDisk);
 }
 
 Counters RunRecord::spentAt(const std::size_t place) const {

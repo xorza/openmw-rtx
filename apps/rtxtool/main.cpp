@@ -746,6 +746,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     }
 
     Disk::FileSystem disk;
+    Disk::FileSystem gameDisk;
     Files::ConfigurationManager config(disk);
 
     // Before the chain is walked, because this is the directory the engine writes into
@@ -796,7 +797,9 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     Vitals::Board board(Crash::boardRoom());
     const Startup::LogCounting logCounting(board);
     Threads::ThreadSystem threads(Platform::Process::usableCpuCount());
-    const Vitals::Watch watch(threads, board, *chosen == Verb::Tour ? Vitals::Speaks::Never : Vitals::Speaks::InTheLog);
+    const Vitals::Watch watch(
+        threads, gameDisk, board, *chosen == Verb::Tour ? Vitals::Speaks::Never : Vitals::Speaks::InTheLog
+    );
 
     // **Before any verb makes a device, because the driver reads where its cache is once.**
     // A cache of the shaders this run reads and of nothing else (`DriverCache`).
@@ -810,6 +813,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     return sCommands[static_cast<std::size_t>(*chosen)].mRun(
         Command{ .mThreads = threads,
             .mDisk = disk,
+            .mGameDisk = gameDisk,
             .mBoard = board,
             .mLine = read,
             .mConfig = config,

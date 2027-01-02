@@ -129,6 +129,7 @@ target_sources(
         pixels/bc7.cpp
         pixels/blockdecode.cpp
         disk/filesystem.cpp
+        disk/use.cpp
         platform/appendfile.cpp
         platform/file.cpp
         platform/filestat.cpp

@@ -2,6 +2,7 @@
 openmw_add_library(
     openmw-vitals-watch
     DEPENDS
+        openmw-disk
         openmw-threads
         openmw-vitals
     PRIVATE_DEPENDS

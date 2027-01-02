@@ -79,6 +79,14 @@ happened to. What threads of one name noted is added up for that kind of thread 
   sums and a few percentiles (`Threads::UseReader`). The tallies of each place of a full tour would be over 100 MB.
 - **Every thread of the process is read, a library's too**, from what the system says of it, as the driver's and the
   audio's threads take CPUs from ours.
+- **A file is counted by its path, in the `FileSystem` that opened it**, and a call on it is noted to the thread that
+  made it. So a file opened a thousand times shows as one row, and a frame that stood at a disk shows as the frame's.
+- **Not there is no failure.** A game asks whether a file is there by opening it. Everything else the system refuses is
+  one, and `check` and a tour claim there was none (`disk-answers`). A file larger than its reader's bound is the file's
+  fault.
+- **A read says what it waited for**: it asks first for what stands in memory (`RWF_NOWAIT`) and reads the rest as
+  before. Linux alone says this, and only of reads by position.
+- **The harness has a `FileSystem` of its own**, so its reports and its samples of the card are no reads of the game's.
 - **A worker that waits for work by its stop token notes nothing.** It stands in nobody's way.
 
 ## What state the frame's thread was in

@@ -30,7 +30,8 @@ Rtx::FrameSpend worked(const Rtx::FrameSpend& arrived, const double walkMs) {
 /// presents, and 15 hidden, held 3 by the pacer: 1080 − 1012 − 40 − 15 = 13 of update, 40 − 6 = 34 of the
 /// interface, a frame of 1080 − 1000 = 80 and 2 + 6 = 8 presented. The frame it closes is the first's own
 /// walk under the second's frame, update, interface, hidden and sleep, and under the states of its thread: 20 ran,
-/// 7 ready and 48 in waits leave 80 − 75 = 5 unnamed.
+/// 7 ready and 48 in waits leave 80 − 75 = 5 unnamed, and the 9 in
+/// calls are a share of them all.
 TEST(RtxFrameLedgerTest, theFirstArrivalIsNoughtAndTheSecondClosesIt) {
     const FrameLedger::Clock::time_point origin{ std::chrono::hours(1000) };
     FrameLedger ledger;
@@ -49,8 +50,11 @@ TEST(RtxFrameLedgerTest, theFirstArrivalIsNoughtAndTheSecondClosesIt) {
     const FrameLedger::Arrival second = ledger.arrive(
         origin + milliseconds(1080), AsideSpan{ .mInterface = milliseconds(40), .mHidden = milliseconds(15) },
         milliseconds(3),
-        Common::FrameShare{
-            .mTook = milliseconds(80), .mRan = milliseconds(20), .mReady = milliseconds(7), .mNamed = milliseconds(48) }
+        Common::FrameShare{ .mTook = milliseconds(80),
+            .mRan = milliseconds(20),
+            .mReady = milliseconds(7),
+            .mNamed = milliseconds(48),
+            .mInCalls = milliseconds(9) }
     );
     Rtx::FrameSpend arrived;
     arrived.at(Timing::Frame) = 80.0;
@@ -63,6 +67,7 @@ TEST(RtxFrameLedgerTest, theFirstArrivalIsNoughtAndTheSecondClosesIt) {
     arrived.at(Timing::Ready) = 7.0;
     arrived.at(Timing::Named) = 48.0;
     arrived.at(Timing::Unnamed) = 5.0;
+    arrived.at(Timing::Files) = 9.0;
     EXPECT_EQ(second.mSpend.mMs, arrived.mMs);
 
     Rtx::FrameSpend closed = arrived;

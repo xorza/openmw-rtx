@@ -15,6 +15,7 @@
 #include <apps/rtxtool/model/measurewindow.hpp>
 #include <apps/rtxtool/model/placefigures.hpp>
 #include <components/common/containers/scratch.hpp>
+#include <components/disk/use.hpp>
 #include <components/platform/cardaddress.hpp>
 #include <components/rtx/base/frameextents.hpp>
 #include <components/rtx/renderer/framereport.hpp>
@@ -62,7 +63,13 @@ public:
     };
 
     /// Measures the stops of `request` into `record`.
-    Measurer(Threads::ThreadSystem& threads, Disk::FileSystem& disk, const SessionRequest& request, RunRecord& record);
+    Measurer(
+        Threads::ThreadSystem& threads,
+        Disk::FileSystem& disk,
+        const Disk::FileSystem& gameDisk,
+        const SessionRequest& request,
+        RunRecord& record
+    );
 
     /// Reserves every series at the longest of `stops`, so no measured frame grows one: once their lengths
     /// are settled (`settleStops`).
@@ -203,6 +210,7 @@ private:
     const SessionRequest& mRequest;
     RunRecord& mRecord;
     Threads::UseReader mThreadsUse;
+    Disk::DiskReader mDiskUse;
 
     /// perf's control fifo, held for the whole run so every stop brackets its own frames.
     PerfControl mProfiling;

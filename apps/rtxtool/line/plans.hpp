@@ -44,7 +44,12 @@ namespace RtxTool {
 /// reads — the one the driver's cache was pointed at.
 struct Command {
     Threads::ThreadSystem& mThreads;
+
+    /// What the harness reads and writes its own files through.
     Disk::FileSystem& mDisk;
+
+    /// The game's, whose figures are the game's alone.
+    Disk::FileSystem& mGameDisk;
     Vitals::Board& mBoard;
     const ToolLine& mLine;
     Files::ConfigurationManager& mConfig;

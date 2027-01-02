@@ -52,7 +52,9 @@ private:
         ThreadMoment mBegan;
         std::uint32_t mDepth = 0;
         std::chrono::nanoseconds mNamed{};
+        std::chrono::nanoseconds mInCalls{};
         std::optional<Deed> mLongestWait = std::nullopt;
+        std::optional<Deed> mLongestCall = std::nullopt;
     };
 
     // Which thread asks is the answer itself, so these belong to none that could hand them on.
@@ -76,6 +78,10 @@ public:
 
     /// Who gave the word it waited for, known once it came.
     void setBy(const Label role) { mDeed.mBy = role; }
+
+    void setBytes(const std::uint64_t bytes) { mDeed.mBytes = bytes; }
+
+    void setSubject(const std::uint64_t subject) { mDeed.mSubject = subject; }
 
 private:
     ThreadVitals* mVitals;

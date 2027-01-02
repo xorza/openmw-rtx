@@ -53,7 +53,9 @@ FrameShare ThreadVitals::takeFrameShare() {
     FrameShare share{ .mTook = now.mAt - began.mAt,
         .mRan = now.mRan - began.mRan,
         .mNamed = mMeasured->mNamed,
-        .mLongestWait = mMeasured->mLongestWait };
+        .mInCalls = mMeasured->mInCalls,
+        .mLongestWait = mMeasured->mLongestWait,
+        .mLongestCall = mMeasured->mLongestCall };
     if (now.mReady.has_value() && began.mReady.has_value()) {
         share.mReady = *now.mReady - *began.mReady;
     }
@@ -108,9 +110,13 @@ Stretch::~Stretch() {
     // One inside another is part of it, and counted once.
     if (measured.has_value() && --measured->mDepth == 0) {
         measured->mNamed += std::max(mDeed.mTook - awakeBetween(mBegan, ended), std::chrono::nanoseconds::zero());
-        if (mDeed.mDoing != Doing::Call
-            && (!measured->mLongestWait.has_value() || measured->mLongestWait->mTook < mDeed.mTook)) {
-            measured->mLongestWait = mDeed;
+        const bool isCall = mDeed.mDoing == Doing::Call;
+        if (isCall) {
+            measured->mInCalls += mDeed.mTook;
+        }
+        std::optional<Deed>& longest = isCall ? measured->mLongestCall : measured->mLongestWait;
+        if (!longest.has_value() || longest->mTook < mDeed.mTook) {
+            longest = mDeed;
         }
     }
     mVitals->note(mDeed);

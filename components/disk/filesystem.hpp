@@ -18,14 +18,23 @@
 
 #include "entry.hpp"
 #include "file.hpp"
+#include "filefigures.hpp"
+#include "filetable.hpp"
+
+namespace Common {
+class Stretch;
+}
 
 namespace Disk {
 /// **The one way to a file** (`docs/architecture.md`, "Files"): `main` makes it and hands it down, and whoever holds it
-/// may reach the disk. It holds nothing yet, and any thread may call it. A question about a name alone, as the current
-/// folder or the temporary one, stays the standard's.
+/// may reach the disk. Any thread may call it. It counts what each file came to, and notes each call to the calling
+/// thread's vitals (`docs/vitals.md`). A question about a name alone, as the current folder or the temporary one, stays
+/// the standard's.
 class FileSystem {
 public:
     FileSystem() = default;
+
+    /// Every `File` it opened is gone.
     ~FileSystem() = default;
 
     /// Pinned, as its holders keep a reference.
@@ -99,5 +108,27 @@ public:
 
     /// Removes `path` where it is a temporary a killed process left (`Platform::sweepStalePartial`).
     Platform::Partial sweepStalePartial(const std::filesystem::path& path, std::filesystem::file_time_type now);
+
+    /// What every file it met came to, and all of them. A file's row is its index, which never changes.
+    DiskFigures read(std::vector<FileFigures>& into) const { return mFiles.read(into); }
+
+    const std::filesystem::path& pathOf(const std::size_t row) const { return mFiles.pathOf(row); }
+
+private:
+    Result<void, std::error_code> answer(const std::filesystem::path& path, const std::error_code& failed);
+    Result<void, Platform::IoError> readInto(
+        const std::filesystem::path& path,
+        const Result<void, Platform::IoError>& read,
+        std::size_t bytes,
+        Common::Stretch& call
+    );
+    Result<void, Platform::IoError> wrote(
+        const std::filesystem::path& path,
+        const Result<void, Platform::IoError>& written,
+        std::span<const std::span<const std::byte>> parts,
+        Common::Stretch& call
+    );
+
+    FileTable mFiles;
 };
 } // namespace Disk

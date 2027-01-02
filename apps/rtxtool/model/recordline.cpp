@@ -19,6 +19,8 @@
 #include <components/common/time/clock.hpp>
 #include <components/common/vitals/deed.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/disk/filefigures.hpp>
+#include <components/disk/use.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/mirror/cells/contentmemory.hpp>
 #include <components/rtx/mirror/cells/read/readermemory.hpp>
@@ -405,6 +407,33 @@ std::string asJson(const Threads::ThreadsUse& use) {
     return text + "]";
 }
 
+std::string asJson(const Disk::FileFigures& file) {
+    return std::format(
+        R"("size": {}, "opens": {}, "reads": {}, "readBytes": {}, "driveBytes": {}, "writtenBytes": {}, "failures": {})",
+        file.mSize, file.mOpens, file.mReads, file.mReadBytes, file.mDriveBytes, file.mWrittenBytes, file.mFailures
+    );
+}
+
+std::string asJson(const std::vector<Disk::FileUse>& files) {
+    std::string text = "[";
+    for (const Disk::FileUse& file : files) {
+        text += std::format(
+            R"({}{{"name": {}, {}}})", &file == files.data() ? "" : ", ", jsonString(file.mName), asJson(file.mFigures)
+        );
+    }
+    return text + "]";
+}
+
+/// All the files together, and those read, opened again and refused the most.
+std::string asJson(const Disk::DiskUse& use) {
+    return std::format(
+        R"("disk": {{"files": {}, {}, "notThere": {}, "refused": {}, "openNow": {}, "openMost": {}, )"
+        R"("mostRead": {}, "openedAgain": {}, "mostRefused": {}}})",
+        use.mFiles, asJson(use.mAll), use.mNotThere, use.mFailures, use.mOpenNow, use.mOpenMost, asJson(use.mMostRead),
+        asJson(use.mOpenedAgain), asJson(use.mRefused)
+    );
+}
+
 /// What a place spent, each count's growth since the place before.
 std::string asJson(const Counters& spent) {
     return std::format(
@@ -506,7 +535,8 @@ std::string recordPlaceLine(const BenchPlace& place, const Counters& spent) {
     }
 
     file << "}, \"clock\": " << asJson(place.mClock) << ", \"card\": " << asJson(place.mCard)
-         << ", \"thread\": " << asJson(place.mThread) << ", " << asJson(place.mThreads) << "}}\n";
+         << ", \"thread\": " << asJson(place.mThread) << ", " << asJson(place.mThreads) << ", " << asJson(place.mDisk)
+         << "}}\n";
     return std::move(file).str();
 }
 } // namespace RtxTool

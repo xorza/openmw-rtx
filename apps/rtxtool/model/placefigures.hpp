@@ -14,6 +14,7 @@
 #include <apps/rtxtool/instruments/gpuclock.hpp>
 #include <apps/rtxtool/instruments/resourcecaches.hpp>
 #include <apps/rtxtool/instruments/threadcounters.hpp>
+#include <components/disk/use.hpp>
 #include <components/platform/heap.hpp>
 #include <components/platform/process.hpp>
 #include <components/rtx/mirror/cells/contentmemory.hpp>
@@ -223,6 +224,9 @@ struct BenchPlace {
 
     /// What every kind of thread of the process did since the place before, its loading with its frames.
     Threads::ThreadsUse mThreads;
+
+    /// What the game's files came to since the place before.
+    Disk::DiskUse mDisk;
 
     /// What fraction of primary rays hit something on the measured frame where the fewest did, as a percentage, or
     /// nothing where no frame answered. A place whose camera faced nothing is fast and means nothing, and this is

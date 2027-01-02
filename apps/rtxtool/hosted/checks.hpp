@@ -8,6 +8,7 @@
 #include <apps/rtxtool/instruments/frametimes.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/placefigures.hpp>
+#include <components/disk/use.hpp>
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/sky/weather.hpp>
@@ -47,6 +48,9 @@ struct StopFacts {
 
     /// What the measured frames wrote that was not finite, summed, which only `Finite` reads.
     const Rtx::NotFinite& mNotFinite;
+
+    /// What the game asked of the disk since the stop before, which only `DiskAnswers` reads.
+    const Disk::DiskUse& mDisk;
 
     /// How many textures the scene had refused when the stop before it was written, which only
     /// `TexturesReadable` reads: a refusal fails the stop it falls in and no later one.

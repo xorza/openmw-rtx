@@ -83,6 +83,7 @@ GameHeld readGameHeld() {
 Measurer::Measurer(
     Threads::ThreadSystem& threads,
     Disk::FileSystem& disk,
+    const Disk::FileSystem& gameDisk,
     const SessionRequest& request,
     RunRecord& record
 )
@@ -90,6 +91,7 @@ Measurer::Measurer(
     , mRequest(request)
     , mRecord(record)
     , mThreadsUse(threads)
+    , mDiskUse(gameDisk)
     , mProfiling(request.mPerfControl)
     , mCardWatch(threads, disk)
     , mCounters(disk) {}
@@ -490,6 +492,8 @@ BenchPlace Measurer::finish(
         header.mWarmup = stop.mSchedule.mSpec.getWarmup(step);
     }
 
+    place.mDisk = mDiskUse.take();
+
     // Summarised ahead of the writer, whose checks read the zones, and kept for the place.
     const std::span<const GpuZone> zones = mProgress.mGpu.summariseZones();
 
@@ -506,6 +510,7 @@ BenchPlace Measurer::finish(
             .mHold = mProgress.mHold,
             .mHoldAskedMs = mRequest.mSetup.mRun.mProfile.mStressOverlapMs,
             .mNotFinite = mProgress.mNotFinite,
+            .mDisk = place.mDisk,
             .mTexturesRefusedBefore = mTexturesRefused,
         },
         mRecord, mRecord.getShelf()
