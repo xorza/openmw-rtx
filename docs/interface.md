@@ -7,7 +7,8 @@ interface is traced from a scene of its own, with no history.
 *(user)* marks a decision the user made.
 
 - **The interface is drawn in the present's submit, and in one of its own where the present takes no image**
-  (`GuiDrawer::present`), as a minimised window's does (GitHub #94). Refused: no interface on an unshown frame, which
+  (`GuiDrawer::present`), as a minimised window's does (GitHub #94), or where what is shown is read ahead of it
+  (`VulkanRenderer::readShownPixels`), as a film reads each frame. Refused: no interface on an unshown frame, which
   leaves a screenshot without it.
 - **The frame a loading screen holds up is written through its texture's own lock, and the interface owns the texture**
   (`FrameReader::freeze`).

@@ -192,6 +192,9 @@ private:
     ///        upscaler's answer for the mode, `Upscaler::extentsFor`.
     void createTargets(std::uint32_t width, std::uint32_t height);
 
+    /// `read`, the target's picture or what it shows, into `pixels` as `readPixels` lays them.
+    void readBytes(const Image& read, std::vector<std::uint8_t>& pixels);
+
     /// Presents for the display the window stands on now, in HDR where the profile asks it, and makes the
     /// targets again where that is another range.
     void followDisplay();

@@ -1205,22 +1205,30 @@ void VulkanRenderer::finishGuiTraces() {
 }
 
 void VulkanRenderer::readPixels(std::vector<std::uint8_t>& pixels) {
+    readBytes(mTarget.getPicture(), pixels);
+}
+
+void VulkanRenderer::readShownPixels(std::vector<std::uint8_t>& pixels) {
+    assert(mTarget.isShownCurrent() && "what is shown read before the interface was drawn over the picture");
+
+    // The draw a window's present would have recorded (`drawGui`).
+    if (mGui.isPrepared()) {
+        mGui.submit(mTarget.getPicture(), mTarget.getShown());
+    }
+    readBytes(mTarget.getShown(), pixels);
+    mTarget.spendShown();
+}
+
+void VulkanRenderer::readBytes(const Image& read, std::vector<std::uint8_t>& pixels) {
     assert(mTarget.isOpen());
 
     CommandPool& pool = mDevice.getPool();
     pixels.resize(mTarget.getReadBytes());
     mReadBack.ensure(pixels.size());
-    pool.submitAndWait([&](const VkCommandBuffer commands) { mTarget.recordRead(pool, commands, mReadBack.get()); });
+    pool.submitAndWait([&](const VkCommandBuffer commands) {
+        mTarget.recordRead(pool, commands, read, mReadBack.get());
+    });
     std::memcpy(pixels.data(), mReadBack.get().map(), pixels.size());
-}
-
-void VulkanRenderer::readShownPixels(std::vector<std::uint8_t>& pixels) {
-    assert(mPresenter == nullptr && "what is shown read off a renderer whose present draws the interface");
-    assert(mTarget.isShownCurrent() && "what is shown read before the interface was drawn over the picture");
-
-    const Image& shown = mTarget.getShown();
-    pixels.resize(shown.getReadBytes());
-    readImage(mDevice.getPool(), shown, VK_IMAGE_LAYOUT_GENERAL, mReadBack, std::as_writable_bytes(std::span(pixels)));
 }
 
 std::optional<Rtx::NotFiniteFrame> VulkanRenderer::takeNotFiniteFrame() {

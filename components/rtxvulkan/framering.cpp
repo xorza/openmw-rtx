@@ -118,7 +118,7 @@ void FrameRing::readPicture(FrameRecord& frame, const VkCommandBuffer commands, 
     const VkDeviceSize bytes = target.getReadBytes();
     GrowableBuffer& picture = pictureOf(mFrame);
     picture.ensure(bytes);
-    target.recordRead(mDevice.getPool(), commands, picture.get());
+    target.recordRead(mDevice.getPool(), commands, target.getPicture(), picture.get());
     frame.mReadBackBytes = bytes;
 }
 
