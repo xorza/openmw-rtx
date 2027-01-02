@@ -12,6 +12,7 @@ target_sources(
         common/locking/mutex.cpp
         common/vitals/label.cpp
         common/text/cut.cpp
+        startup/logcounter.cpp
         vitals/board.cpp
         vitals/describe.cpp
         vitals/watch/machine.cpp

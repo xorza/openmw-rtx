@@ -8,6 +8,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -69,6 +70,7 @@
 #include <components/threads/threadsystem.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
+#include <components/vitals/board.hpp>
 
 #include "testcontent.hpp"
 
@@ -110,7 +112,8 @@ struct NavMeshPreparationTest : testing::Test {
     );
     Threads::ThreadSystem mThreads{ 2 };
     Disk::FileSystem mDisk;
-    Resource::ResourceSystem mResources{ mThreads, mVfs.get(), 1.0, nullptr };
+    Vitals::Board mBoard{ std::span<std::byte>() };
+    Resource::ResourceSystem mResources{ mThreads, mBoard, mVfs.get(), 1.0, nullptr };
     Resource::BulletShapeManager mShapes{ mVfs.get(), mResources.getSceneManager(), mResources.getNifFileManager(),
         mResources.getCacheBudget() };
     Testing::TestContent mContent;

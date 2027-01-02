@@ -793,6 +793,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     }
     // Once the run has the CPUs it is kept to, which are what its hands are counted by.
     Vitals::Board board(Crash::boardRoom());
+    const Startup::LogCounting logCounting(board);
     Threads::ThreadSystem threads(Platform::Process::usableCpuCount());
     const Vitals::Watch watch(threads, board);
 
@@ -808,6 +809,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     return sCommands[static_cast<std::size_t>(*chosen)].mRun(
         Command{ .mThreads = threads,
             .mDisk = disk,
+            .mBoard = board,
             .mLine = read,
             .mConfig = config,
             .mOwnDirectory = own,

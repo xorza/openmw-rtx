@@ -9,6 +9,7 @@
 #include <components/threads/threadsystem.hpp>
 #include <components/vitals/board.hpp>
 #include <components/vitals/flag.hpp>
+#include <components/vitals/telling.hpp>
 
 namespace Vitals {
 namespace {
@@ -54,6 +55,7 @@ void Watch::look() {
 }
 
 void Watch::write() {
+    const TellingScope telling;
     for (const Telling& told : mTold) {
         Log(levelOf(told.mWeight)) << told.mText;
     }

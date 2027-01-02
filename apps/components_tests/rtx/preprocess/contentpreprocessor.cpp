@@ -49,6 +49,7 @@
 #include <components/testing/image.hpp>
 #include <components/testing/util.hpp>
 #include <components/threads/threadsystem.hpp>
+#include <components/vitals/board.hpp>
 
 namespace Rtx {
 namespace {
@@ -1037,7 +1038,8 @@ TEST(RtxContentPreprocessorTest, aPreparedChainSaysWhatItCameToAndNotesItsKeyFir
     ContentStore::Store store(threads, disk, TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     ContentPreprocessor content(&store);
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-    Resource::MemoryArbiter memory(budget, Resource::SystemSampler::Sources{});
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::MemoryArbiter memory(board, budget, Resource::SystemSampler::Sources{});
     memory.take(Resource::SystemReading{ .mAvailable = 0, .mHeapFree = 0, .mAt = {} });
     ChainAdmission none(&memory);
     const osg::ref_ptr<osg::Image> loose = makeLoose(8, 8);

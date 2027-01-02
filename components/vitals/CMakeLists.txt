@@ -19,4 +19,5 @@ openmw_add_library(
         flag.hpp
         incident.hpp
         limit.hpp
+        telling.hpp
 )

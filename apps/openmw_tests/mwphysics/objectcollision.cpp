@@ -1,4 +1,6 @@
+#include <cstddef>
 #include <optional>
+#include <span>
 
 #include <gtest/gtest.h>
 
@@ -25,6 +27,7 @@
 #include <components/testing/util.hpp>
 #include <components/threads/threadsystem.hpp>
 #include <components/vfs/pathutil.hpp>
+#include <components/vitals/board.hpp>
 
 namespace MWPhysics {
 namespace {
@@ -55,7 +58,8 @@ osg::Group {
 )" };
     std::unique_ptr<VFS::Manager> mVfs = TestingOpenMW::createTestVFS({ { sWall, &mWall }, { sAir, &mAir } });
     Threads::ThreadSystem mThreads{ 2 };
-    Resource::ResourceSystem mResources{ mThreads, mVfs.get(), 1.0, nullptr };
+    Vitals::Board mBoard{ std::span<std::byte>() };
+    Resource::ResourceSystem mResources{ mThreads, mBoard, mVfs.get(), 1.0, nullptr };
     Resource::BulletShapeManager mShapes{ mVfs.get(), mResources.getSceneManager(), mResources.getNifFileManager(),
         mResources.getCacheBudget() };
 

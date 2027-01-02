@@ -5,26 +5,40 @@
 #include <optional>
 
 #include <components/common/locking/mutex.hpp>
+#include <components/vitals/figure.hpp>
+#include <components/vitals/flag.hpp>
 
 #include "systemsampler.hpp"
 #include "systemshare.hpp"
 
+namespace Vitals {
+class Board;
+}
+
 namespace Resource {
 class CacheBudget;
+
+/// Little of the system's memory left, and next to none, which the system may end the game for.
+inline constexpr Vitals::Flag sMemoryLow{ .mName = "memory-low", .mWeight = Vitals::Weight::Sign };
+inline constexpr Vitals::Flag sMemoryOut{ .mName = "memory-out", .mWeight = Vitals::Weight::Cost };
+
+/// The caches load what they just let go: they hold less than what is in use needs.
+inline constexpr Vitals::Flag sCacheThrash{ .mName = "cache-thrash", .mWeight = Vitals::Weight::Sign };
 
 /// **One sampler of the system's memory for everything that budgets by it** (`docs/memory.md`, "The
 /// budget is derived every second"): each tick destroys what the caches evicted, takes one reading
 /// (`SystemSampler`), derives from it both the device's bound on a device whose memory is the system's
 /// (`SystemShare`) and the caches' budget less what the device claims, and evicts to it. The device's figure reaches it
 /// as one its renderer posts once a frame, and its bound goes back the same way. A tick is its owner's thread's
-/// (`ResourceSystem`); the posts and the reads are any thread's.
+/// (`ResourceSystem`); the posts and the reads are any thread's. **It writes the memory's figures of the vitals**, the
+/// caches' among them, as it reads them every second already.
 class MemoryArbiter {
 public:
     /// How often its owner ticks it.
     static constexpr std::chrono::seconds sPeriod{ 1 };
 
     /// @param sources where the system's memory and the heap's are read (`SystemSampler::Sources`).
-    MemoryArbiter(CacheBudget& budget, SystemSampler::Sources sources);
+    MemoryArbiter(Vitals::Board& board, CacheBudget& budget, SystemSampler::Sources sources);
     ~MemoryArbiter() = default;
 
     MemoryArbiter(const MemoryArbiter&) = delete;
@@ -54,7 +68,20 @@ public:
     void take(const SystemReading& reading);
 
 private:
+    /// The memory's figures, each in bytes but the last.
+    struct Figures {
+        explicit Figures(Vitals::Board& board);
+
+        Vitals::Figure mAvailable;
+        Vitals::Figure mGame;
+        Vitals::Figure mHeapFree;
+        Vitals::Figure mCaches;
+        Vitals::Figure mBudget;
+        Vitals::Figure mReloaded;
+    };
+
     CacheBudget& mBudget;
+    Figures mFigures;
 
     /// The ticking thread's alone.
     SystemSampler mSampler;

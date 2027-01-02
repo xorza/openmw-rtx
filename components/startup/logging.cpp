@@ -1,5 +1,6 @@
 #include "logging.hpp"
 
+#include <cassert>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -40,13 +41,26 @@
 namespace Startup {
 namespace {
 LogListener logListener;
-}
+LogCounter* logCounter = nullptr;
+} // namespace
 
 void setLogListener(LogListener listener) {
     // Under the lock a logging thread reads and calls the listener under: a listener replaced while other
     // threads log was read half assigned.
     const std::unique_lock lock = Debug::lockLog();
     logListener = std::move(listener);
+}
+
+LogCounting::LogCounting(Vitals::Board& board)
+    : mCounter(board) {
+    const std::unique_lock lock = Debug::lockLog();
+    assert(logCounter == nullptr && "the log counted into two boards");
+    logCounter = &mCounter;
+}
+
+LogCounting::~LogCounting() {
+    const std::unique_lock lock = Debug::lockLog();
+    logCounter = nullptr;
 }
 
 namespace {
@@ -99,6 +113,10 @@ protected:
             // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
             mLine.append(msg.data(), lineSize);
             writeImpl(mLine.data(), static_cast<std::streamsize>(mLine.size()), level);
+            if (logCounter != nullptr) {
+                // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
+                logCounter->count(level, std::string_view(msg.data(), lineSize));
+            }
             if (logListener) {
                 logListener(
                     // The view is handed on with its size beside it.

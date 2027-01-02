@@ -1,4 +1,5 @@
 #include <cstddef>
+#include <span>
 #include <string>
 
 #include <gtest/gtest.h>
@@ -16,6 +17,7 @@
 #include <components/threads/threadsystem.hpp>
 #include <components/toutf8/toutf8.hpp>
 #include <components/vfs/pathutil.hpp>
+#include <components/vitals/board.hpp>
 
 namespace {
 /// A document of one triangle under a node named `name`, padded with a comment of `padding` bytes.
@@ -86,7 +88,8 @@ TEST(ResourceSceneManager, aColladaModelLoadsWhateverWasReadBeforeIt) {
     const auto vfs = TestingOpenMW::createTestVFS({ { largePath, &large }, { smallPath, &small } });
 
     const ToUTF8::Utf8Encoder encoder(ToUTF8::WINDOWS_1252);
-    Resource::ResourceSystem resources(threads, vfs.get(), 1.0, &encoder.getStatelessEncoder());
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem resources(threads, board, vfs.get(), 1.0, &encoder.getStatelessEncoder());
     Resource::SceneManager& scenes = *resources.getSceneManager();
     scenes.setModelPrograms(Resource::ModelPrograms::Omitted);
 

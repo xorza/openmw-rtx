@@ -313,6 +313,7 @@ private:
         ++mLoaded;
         if (mGone.erase(hashOf(key)) > 0) {
             ++mReloaded;
+            mBudget.noteReloaded();
         }
         // The one load in flight for the key is this one, and no entry stood when it started.
         assert(!mItems.contains(key) && "a load ended on a key that holds an entry");

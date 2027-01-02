@@ -1,8 +1,10 @@
 #include <chrono>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <ios>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -38,6 +40,7 @@
 #include <components/testing/util.hpp>
 #include <components/threads/threadsystem.hpp>
 #include <components/upscaling/upscaling.hpp>
+#include <components/vitals/board.hpp>
 
 namespace RtxTool {
 namespace {
@@ -75,6 +78,7 @@ protected:
         return plan(
             Command{ .mThreads = mThreads,
                 .mDisk = mDisk,
+                .mBoard = mBoard,
                 .mLine = mLine,
                 .mConfig = mConfig,
                 .mOwnDirectory = mOwnDirectory,
@@ -116,6 +120,7 @@ protected:
 
     const ToolOptions mOptions = makeOptions(Rtx::ValidationLevel::Off);
     Threads::ThreadSystem mThreads{ 9 };
+    Vitals::Board mBoard{ std::span<std::byte>() };
     Disk::FileSystem mDisk;
     Files::ConfigurationManager mConfig{ mDisk };
     const std::filesystem::path mOwnDirectory = TestingOpenMW::currentTestDirPath() / "own";

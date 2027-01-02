@@ -18,6 +18,10 @@ namespace VFS {
 class Manager;
 }
 
+namespace Vitals {
+class Board;
+}
+
 namespace osg {
 class Stats;
 class State;
@@ -48,6 +52,7 @@ public:
     void operator=(const ResourceSystem&) = delete;
     ResourceSystem(
         Threads::ThreadSystem& threads,
+        Vitals::Board& board,
         const VFS::Manager* vfs,
         double expiryDelay,
         const ToUTF8::StatelessUtf8Encoder* encoder

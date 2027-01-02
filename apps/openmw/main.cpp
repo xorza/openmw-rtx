@@ -197,12 +197,13 @@ std::int32_t runApplication(std::int32_t argc, char* argv[]) {
 
     osg::setNotifyHandler(new OSGLogHandler());
     Vitals::Board board(Crash::boardRoom());
+    const Startup::LogCounting logCounting(board);
     Threads::ThreadSystem threads(Platform::Process::usableCpuCount());
     const Vitals::Watch watch(threads, board);
     Disk::FileSystem disk;
     Files::ConfigurationManager cfgMgr(disk);
     MWRender::PlayedHost host(cfgMgr);
-    std::unique_ptr<OMW::Engine> engine = std::make_unique<OMW::Engine>(cfgMgr, threads, disk);
+    std::unique_ptr<OMW::Engine> engine = std::make_unique<OMW::Engine>(cfgMgr, threads, disk, board);
     engine->setHost(host);
 
     if (parseOptions(argc, argv, *engine, disk, cfgMgr)) {

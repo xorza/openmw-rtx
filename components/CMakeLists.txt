@@ -1376,6 +1376,7 @@ set(components_depends
     openmw-common-text
     openmw-platform
     openmw-threads
+    openmw-vitals
     openmw-measures
     openmw-version
     openmw-debug

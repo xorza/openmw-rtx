@@ -29,6 +29,12 @@ resolves by keeping the seam.
   shader loads by name and draws nothing where the renderer has no chain.
 - `WeatherManager` settles a `MWRender::SkyState` that both renderers read, in place of setting the rasterizer's sky.
 
+## How the game is doing
+
+- **`main` makes the `Vitals::Board` and the constructors pass it on** (`docs/vitals.md`), as they do the threads:
+  `OMW::Engine` and `Resource::ResourceSystem` take it. Cost: a conflict where upstream changes one of those calls.
+- The log counts each line into the board beside its listener (`Startup::LogCounting`).
+
 ## Who starts a thread
 
 - **`main` makes the `Threads::ThreadSystem` and the constructors pass it on** (`docs/architecture.md`, "Threads"):

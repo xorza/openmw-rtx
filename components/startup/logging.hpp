@@ -8,12 +8,32 @@
 #include <components/debug/debuglog.hpp>
 #include <components/threads/guarded.hpp>
 
+#include "logcounter.hpp"
+
+namespace Vitals {
+class Board;
+}
+
 namespace Startup {
 // ANSI colors for terminal
 enum Color { Reset = 0, DarkGray = 90, Red = 91, Yellow = 93 };
 
 using LogListener = std::function<void(Debug::Level, std::string_view prefix, std::string_view msg)>;
 void setLogListener(LogListener);
+
+/// **Every line logged is counted into a board for as long as this stands**, beside what the listener hears. One stands
+/// at a time.
+class LogCounting {
+public:
+    explicit LogCounting(Vitals::Board& board);
+    ~LogCounting();
+
+    LogCounting(const LogCounting&) = delete;
+    LogCounting& operator=(const LogCounting&) = delete;
+
+private:
+    LogCounter mCounter;
+};
 
 // Can be used to print messages without timestamps
 std::ostream& getRawStdout();

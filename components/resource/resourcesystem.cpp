@@ -22,12 +22,14 @@ namespace Resource {
 
 ResourceSystem::ResourceSystem(
     Threads::ThreadSystem& threads,
+    Vitals::Board& board,
     const VFS::Manager* vfs,
     double expiryDelay,
     const ToUTF8::StatelessUtf8Encoder* encoder
 )
     : mCacheBudget(CacheBudget::sUnbounded)
     , mArbiter(
+          board,
           mCacheBudget,
           SystemSampler::Sources{ .mAvailable = Platform::availableMemory, .mHeap = Platform::heapHeld }
       )

@@ -30,6 +30,10 @@ namespace Threads {
 class ThreadSystem;
 }
 
+namespace Vitals {
+class Board;
+}
+
 namespace Files {
 struct ConfigurationManager;
 }
@@ -41,6 +45,7 @@ namespace RtxTool {
 struct Command {
     Threads::ThreadSystem& mThreads;
     Disk::FileSystem& mDisk;
+    Vitals::Board& mBoard;
     const ToolLine& mLine;
     Files::ConfigurationManager& mConfig;
 

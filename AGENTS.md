@@ -184,6 +184,9 @@ writes, with the additions below, which win where the two differ; upstream's cod
   it is met, through `components/convert`. A length is `glm::length(v)`; a product of matrices stands in the order
   opposite to OSG's.
 - **A general system fact lives in `components/platform`.** A test of an `assert` calls `TestingOpenMW::expectAssertDies`.
+- **A part tells how it is doing on the vitals board** (`docs/vitals.md`), which it takes by its constructor as it takes
+  the threads and the files: a figure it stores where the number changes, a flag it raises where something is wrong,
+  both declared beside its code. Small parts inside one return what happened, and their owner tells it.
 - **GPU vendors stand behind one entity, as systems do**: one interface with an implementation file per vendor, chosen
   once, from the driver's identity at device creation or by CMake where a vendor's SDK is built in. Every other file
   asks a capability or an interface, never a vendor ID, a driver ID or a vendor's name; a branch on the vendor

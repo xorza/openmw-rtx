@@ -25,6 +25,10 @@ namespace Threads {
 class ThreadSystem;
 }
 
+namespace Vitals {
+class Board;
+}
+
 namespace Resource {
 class ResourceSystem;
 }
@@ -225,6 +229,7 @@ class Engine {
 
     Files::ConfigurationManager& mCfgMgr;
     Threads::ThreadSystem& mThreads;
+    Vitals::Board& mBoard;
 
     // not implemented
 
@@ -270,8 +275,13 @@ class Engine {
 public:
     Engine(const Engine&) = delete;
     Engine& operator=(const Engine&) = delete;
-    /// Both outlive the engine.
-    Engine(Files::ConfigurationManager& configurationManager, Threads::ThreadSystem& threads, Disk::FileSystem& disk);
+    /// All of them outlive the engine.
+    Engine(
+        Files::ConfigurationManager& configurationManager,
+        Threads::ThreadSystem& threads,
+        Disk::FileSystem& disk,
+        Vitals::Board& board
+    );
     virtual ~Engine();
 
     /// Set data dirs

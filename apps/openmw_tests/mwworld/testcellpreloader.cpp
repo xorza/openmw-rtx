@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <limits>
@@ -31,6 +32,7 @@
 #include <components/testing/fakeland.hpp>
 #include <components/threads/threadsystem.hpp>
 #include <components/vfs/manager.hpp>
+#include <components/vitals/board.hpp>
 
 namespace MWWorld {
 namespace {
@@ -56,7 +58,8 @@ private:
 TEST(MWWorldCellPreloaderTest, aTerrainPreloadedStaysLoadedForTheExpiryDelay) {
     Threads::ThreadSystem threads(2);
     const VFS::Manager vfs;
-    Resource::ResourceSystem resources(threads, &vfs, 5.0, nullptr);
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem resources(threads, board, &vfs, 5.0, nullptr);
     const osg::ref_ptr<osg::Group> root = new osg::Group;
     TestingOpenMW::FakeLand land;
     EmptyTerrain terrain(root, land);
@@ -89,7 +92,8 @@ TEST(MWWorldCellPreloaderTest, aTerrainPreloadedStaysLoadedForTheExpiryDelay) {
 
     // **The delay read is the one last set**, as a run that holds every cache for good sets it. On a system
     // no preloader works over: the preloader's worker updates the caches of the one above while this runs.
-    Resource::ResourceSystem held(threads, &vfs, 5.0, nullptr);
+    Vitals::Board heldBoard{ std::span<std::byte>() };
+    Resource::ResourceSystem held(threads, heldBoard, &vfs, 5.0, nullptr);
     EXPECT_EQ(held.getExpiryDelay(), 5.0);
     held.setExpiryDelay(std::numeric_limits<double>::infinity());
     EXPECT_EQ(held.getExpiryDelay(), std::numeric_limits<double>::infinity());
@@ -121,7 +125,8 @@ TEST(MWWorldCellPreloaderTest, aPreloadedCellIsStampedWhateverTheBudgetSays) {
     }
 
     const VFS::Manager vfs;
-    Resource::ResourceSystem resources(threads, &vfs, 5.0, nullptr);
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem resources(threads, board, &vfs, 5.0, nullptr);
     const osg::ref_ptr<osg::Group> root = new osg::Group;
     TestingOpenMW::FakeLand land;
     EmptyTerrain terrain(root, land);

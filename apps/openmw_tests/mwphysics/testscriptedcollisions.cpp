@@ -1,4 +1,6 @@
+#include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 
 #include <gtest/gtest.h>
@@ -18,6 +20,7 @@
 #include <components/resource/resourcesystem.hpp>
 #include <components/testing/util.hpp>
 #include <components/threads/threadsystem.hpp>
+#include <components/vitals/board.hpp>
 
 namespace MWPhysics {
 namespace {
@@ -59,7 +62,8 @@ osg::Geode {
 }
 )");
     const auto vfs = TestingOpenMW::createTestVFS({ { mesh, &wall } });
-    Resource::ResourceSystem resources(threads, vfs.get(), 1.0, nullptr);
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem resources(threads, board, vfs.get(), 1.0, nullptr);
     PhysicsSystem physics(threads, &resources, nullptr, {});
     physics.addObject(ptr, mesh, {});
     ASSERT_NE(physics.getObject(ptr), nullptr);

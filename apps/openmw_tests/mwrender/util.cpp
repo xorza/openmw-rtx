@@ -1,4 +1,6 @@
+#include <cstddef>
 #include <memory>
+#include <span>
 
 #include <gtest/gtest.h>
 
@@ -16,6 +18,7 @@
 #include <components/threads/threadsystem.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
+#include <components/vitals/board.hpp>
 
 namespace MWRender {
 namespace {
@@ -28,7 +31,8 @@ TEST(MWRenderUtilTest, anEffectsParticleTextureIsAHeaderWhereAModelsTexturesAre)
     TestingOpenMW::VFSTestFile file(TestingOpenMW::ddsDxt1(8, 8, 3, 0x55));
     const std::unique_ptr<VFS::Manager> vfs
         = TestingOpenMW::createTestVFS({ { VFS::Path::NormalizedView("textures/vfx_fire.dds"), &file } });
-    Resource::ResourceSystem resources(threads, vfs.get(), 5.0, nullptr);
+    Vitals::Board board{ std::span<std::byte>() };
+    Resource::ResourceSystem resources(threads, board, vfs.get(), 5.0, nullptr);
     const Rtx::Testing::DerivedHeaders derived(*resources.getImageManager());
 
     const osg::ref_ptr<osg::Group> node = new osg::Group;
