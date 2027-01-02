@@ -686,6 +686,3 @@ the decisions to a new `docs/vitals.md` and to `docs/harness.md`, the list in `t
 - **The time in calls comes as a row with the files' figures** (11), as nothing notes a call before.
 
 ## Found
-
-- On a measured frame the game's thread waited 18.9 ms for the lock "lua worker", held by the Lua thread: a hitch in the
-  tour's legs 3 and 8 in the release build, 258 ms in 70 waits over them.

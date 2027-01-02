@@ -23,10 +23,11 @@ public:
 
     void allowUpdate(Debug::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Debug::FrameStats& stats);
 
+    // Waits for the update, and stops the garbage collection that follows it.
     void finishUpdate(Debug::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Debug::FrameStats& stats);
 
     // Starts incremental garbage collection on the Lua thread. Runs in small
-    // steps until finishGc() is called or a full collection cycle completes.
+    // steps until finishGc() is called or there is no more to collect.
     // Without a Lua thread, does the configured amount of GC synchronously
     // instead.
     void gc();
@@ -42,6 +43,7 @@ private:
         Debug::FrameClock::time_point mStatsEpoch;
         std::uint32_t mFrameNumber;
         Debug::FrameStats* mStats;
+        bool mCollectsAfter;
     };
 
     void update(Debug::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Debug::FrameStats& stats);

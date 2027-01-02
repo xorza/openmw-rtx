@@ -42,7 +42,10 @@ void Worker::allowUpdate(
     }
     {
         std::scoped_lock lk(mMutex);
-        mUpdateRequest = UpdateRequest{ .mStatsEpoch = statsEpoch, .mFrameNumber = frameNumber, .mStats = &stats };
+        mUpdateRequest = UpdateRequest{ .mStatsEpoch = statsEpoch,
+            .mFrameNumber = frameNumber,
+            .mStats = &stats,
+            .mCollectsAfter = Settings::lua().mGcStepsPerFrame > 0 };
     }
     mCV.notifyOne();
 }
@@ -55,6 +58,8 @@ void Worker::finishUpdate(
     if (mThread.isStarted()) {
         std::unique_lock lk(mMutex);
         mCV.wait(lk, [&] { return !mUpdateRequest.has_value(); });
+        mGcRequest = false;
+        mCV.wait(lk, [&] { return !mGcInProgress; });
     } else {
         update(statsEpoch, frameNumber, stats);
     }
@@ -115,16 +120,16 @@ void Worker::run() noexcept {
             // while the step runs. The mutex guards only the flags.
             mGcInProgress = true;
             lk.unlock();
-            bool cycleFinished = false;
+            bool isDone = false;
             try {
-                cycleFinished = mManager.gcStep(sGcStepSize);
+                isDone = mManager.gcStep(sGcStepSize);
             } catch (const std::exception& e) {
                 Log(Debug::Error) << "Failed to run Lua GC step: " << e.what();
-                cycleFinished = true;
+                isDone = true;
             }
             lk.lock();
             mGcInProgress = false;
-            if (cycleFinished) {
+            if (isDone) {
                 mGcRequest = false;
             }
             if (!mGcRequest) {
@@ -140,6 +145,8 @@ void Worker::run() noexcept {
             Log(Debug::Error) << "Failed to update LuaManager: " << e.what();
         }
 
+        // The state is this thread's until `finishUpdate`, and the main thread draws meanwhile.
+        mGcRequest = mUpdateRequest->mCollectsAfter;
         mUpdateRequest.reset();
         lk.unlock();
         mCV.notifyOne();

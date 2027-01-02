@@ -42,6 +42,14 @@ resolves by keeping the seam.
   the class that wrote to OpenSceneGraph's statistics alone. It still hands them on while the overlay is shown.
 - The log counts each line into the board beside its listener (`Startup::LogCounting`).
 
+## Lua's garbage
+
+- **The scripts' garbage is collected by steps alone, beside the frame and not within an update** (`LuaUtil::Collector`).
+  Upstream's steps left Lua to go on collecting at the next allocation, and the frame waits for the update: at a cell
+  crossing three quarters of a 19 ms wait was that. A step now puts Lua's own collecting off until the heap has doubled,
+  a cycle begins once it grew by a quarter, and `Worker` goes on from the update's end, while the frame is drawn. Cost:
+  the heap may stand at twice what is kept, Lua's own default.
+
 ## Who starts a thread
 
 - **`main` makes the `Threads::ThreadSystem` and the constructors pass it on** (`docs/architecture.md`, "Threads"):

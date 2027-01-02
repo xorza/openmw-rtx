@@ -319,10 +319,6 @@ void LuaManager::update() {
     });
 }
 
-bool LuaManager::gcStep(std::int32_t steps) {
-    return lua_gc(mLua.unsafeState(), LUA_GCSTEP, steps) == 1;
-}
-
 void LuaManager::objectTeleported(const MWWorld::Ptr& ptr) {
     if (ptr == mPlayer) {
         // For player run the onTeleported handler immediately,
@@ -458,9 +454,7 @@ void LuaManager::clear() {
     mQueuedAutoStartedScripts.clear();
     clearObjectCaches(mLua.unsafeState());
     expireDynamicRecords(mLua.unsafeState());
-    for (std::int32_t i = 0; i < 5; ++i) {
-        lua_gc(mLua.unsafeState(), LUA_GCCOLLECT, 0);
-    }
+    mCollector.collectAll();
 }
 
 void LuaManager::setupPlayer(const MWWorld::Ptr& ptr) {

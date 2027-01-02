@@ -75,6 +75,7 @@ target_sources(
         loadinglistener/screenwait.cpp
         loadinglistener/sequencestack.cpp
         lua/testasync.cpp
+        lua/testcollector.cpp
         lua/testconfiguration.cpp
         lua/testinputactions.cpp
         lua/testl10n.cpp

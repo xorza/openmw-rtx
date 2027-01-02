@@ -695,6 +695,7 @@ target_sources(
     openmw-components
     PRIVATE
         lua/asyncpackage.cpp
+        lua/collector.cpp
         lua/color.cpp
         lua/configuration.cpp
         lua/inputactions.cpp
@@ -712,6 +713,7 @@ target_sources(
         FILE_SET HEADERS
             FILES
                 lua/asyncpackage.hpp
+                lua/collector.hpp
                 lua/color.hpp
                 lua/configuration.hpp
                 lua/finitevalues.hpp
