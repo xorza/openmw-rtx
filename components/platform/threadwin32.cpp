@@ -35,62 +35,42 @@ std::string nameOf(const HANDLE thread) {
     return name;
 }
 
-struct Times {
-    /// In Windows' own ticks.
-    std::uint64_t mMade;
-    std::chrono::nanoseconds mRan;
-};
-
-Times timesOf(const HANDLE thread) {
-    // Each time in 100-nanosecond ticks, the kernel's and the user's apart.
+/// When `thread` was made, in Windows' own ticks.
+std::uint64_t madeAt(const HANDLE thread) {
     FILETIME created{};
     FILETIME exited{};
     FILETIME kernel{};
     FILETIME user{};
     GetThreadTimes(thread, &created, &exited, &kernel, &user);
-    const auto ticks
-        = [](const FILETIME& time) { return std::uint64_t{ time.dwHighDateTime } << 32 | time.dwLowDateTime; };
-    return { .mMade = ticks(created),
-        .mRan = std::chrono::nanoseconds(static_cast<std::int64_t>((ticks(kernel) + ticks(user)) * 100)) };
+    return std::uint64_t{ created.dwHighDateTime } << 32 | created.dwLowDateTime;
 }
 
-/// **By the thread's cycles, as its times move in ticks of 15.6 ms**, longer than a frame. Windows counts them by the
-/// processor's time stamp, whose rate it does not say, so that is measured against the wall's clock since this was
-/// made.
+/// How long a step of the processor's time stamp is, held against the wall's clock for a millisecond, which is right to
+/// a few parts in ten thousand: Windows counts a thread's cycles by the stamp, and does not say its rate.
+double measureStamp() {
+    const std::chrono::steady_clock::time_point began = std::chrono::steady_clock::now();
+    const std::uint64_t first = __rdtsc();
+    std::chrono::steady_clock::time_point now = began;
+    while (now - began < std::chrono::milliseconds(1)) {
+        now = std::chrono::steady_clock::now();
+    }
+    return std::chrono::duration<double, std::nano>(now - began).count() / static_cast<double>(__rdtsc() - first);
+}
+
+/// How long `thread` ran, **by its cycles, as its times move in ticks of 15.6 ms**, longer than a frame and than many a
+/// thread lives.
+std::chrono::nanoseconds ranOf(const HANDLE thread) {
+    static const double sNanosecondsAStamp = measureStamp();
+    ULONG64 cycles = 0;
+    QueryThreadCycleTime(thread, &cycles);
+    return std::chrono::nanoseconds(static_cast<std::int64_t>(static_cast<double>(cycles) * sNanosecondsAStamp));
+}
+
 class WindowsThreadClock final : public Common::ThreadClock {
 public:
-    WindowsThreadClock()
-        : mMadeAt(std::chrono::steady_clock::now())
-        , mMadeStamp(__rdtsc())
-        , mCycles(cyclesOfThisThread()) {}
-
     Common::ThreadMoment read() override {
-        const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
-        const std::uint64_t stamps = __rdtsc() - mMadeStamp;
-        const std::uint64_t cycles = cyclesOfThisThread();
-        if (stamps > 0) {
-            // What was added since the last reading alone, so a better rate moves nothing already counted.
-            const double perStamp
-                = std::chrono::duration<double, std::nano>(now - mMadeAt).count() / static_cast<double>(stamps);
-            mRan += std::chrono::nanoseconds(
-                static_cast<std::int64_t>(static_cast<double>(cycles - mCycles) * perStamp)
-            );
-            mCycles = cycles;
-        }
-        return { .mAt = now, .mRan = mRan };
+        return { .mAt = std::chrono::steady_clock::now(), .mRan = ranOf(GetCurrentThread()) };
     }
-
-private:
-    static std::uint64_t cyclesOfThisThread() {
-        ULONG64 cycles = 0;
-        QueryThreadCycleTime(GetCurrentThread(), &cycles);
-        return cycles;
-    }
-
-    std::chrono::steady_clock::time_point mMadeAt;
-    std::uint64_t mMadeStamp;
-    std::uint64_t mCycles;
-    std::chrono::nanoseconds mRan{};
 };
 } // namespace
 
@@ -108,7 +88,7 @@ std::string nameOfThisThread() {
 }
 
 std::chrono::nanoseconds cpuTimeOfThisThread() {
-    return timesOf(GetCurrentThread()).mRan;
+    return ranOf(GetCurrentThread());
 }
 
 std::unique_ptr<Common::ThreadClock> clockOfThisThread() {
@@ -134,12 +114,11 @@ std::vector<ThreadUse> threadsOfThisProcess() {
         if (thread == nullptr) {
             continue;
         }
-        const Times times = timesOf(thread);
-        if (times.mMade < firstMade) {
-            firstMade = times.mMade;
+        if (const std::uint64_t made = madeAt(thread); made < firstMade) {
+            firstMade = made;
             first = threads.size();
         }
-        threads.push_back({ .mName = nameOf(thread), .mRan = times.mRan });
+        threads.push_back({ .mName = nameOf(thread), .mRan = ranOf(thread) });
         CloseHandle(thread);
     }
     CloseHandle(listed);

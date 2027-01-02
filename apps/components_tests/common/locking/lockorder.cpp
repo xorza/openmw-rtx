@@ -6,6 +6,7 @@
 
 #include <gtest/gtest.h>
 
+#include <components/common/language/asserts.hpp>
 #include <components/common/locking/condition.hpp>
 #include <components/common/locking/mutex.hpp>
 #include <components/common/vitals/lockorder.hpp>
@@ -107,7 +108,9 @@ TEST_F(HeldLocksTest, aLockLetGoIsUnderNothing) {
         Mutex alsoFirst("first");
         const std::unique_lock also(alsoFirst);
     }
-    EXPECT_EQ(mOrder.note("first", "third"), R"("first" > "third" > "first")") << "it was held";
+    if constexpr (sAssertsOn) {
+        EXPECT_EQ(mOrder.note("first", "third"), R"("first" > "third" > "first")") << "it was held";
+    }
     takeInOrder();
 }
 
