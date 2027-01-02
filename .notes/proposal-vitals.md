@@ -659,9 +659,6 @@ One commit each, and the tree works after every one.
 
 **The board**
 
-3. **`main` makes a board, and the crash monitor reads it**, for a crash, a hang and a kill, and so does `omw crash`.
-   Tests: each of the three ends with the words in the log, on both systems; an issue too long loses the board's words
-   before the summary's.
 4. **The `Watch`**: the machine, and the lines in the log. Tests: a fault said once, a sign only beside a cost,
    `memory-out` at once, what was said already not again.
 5. **The parts take the board**: first the rule above in `AGENTS.md`, then the constructors with one entry in

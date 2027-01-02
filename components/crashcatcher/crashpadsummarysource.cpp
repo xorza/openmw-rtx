@@ -33,6 +33,7 @@
 
 #include "crashmonitorlog.hpp"
 #include "crashpadmonitorsystem.hpp"
+#include "crashvitals.hpp"
 
 namespace Crash {
 namespace {
@@ -120,8 +121,8 @@ const crashpad::CPUContext* contextOf(const crashpad::ProcessSnapshot& snapshot,
 
 class TextStream final : public crashpad::MinidumpUserExtensionStreamDataSource {
 public:
-    explicit TextStream(std::string text)
-        : MinidumpUserExtensionStreamDataSource(sSummaryStream)
+    TextStream(const std::uint32_t type, std::string text)
+        : MinidumpUserExtensionStreamDataSource(type)
         , mText(std::move(text)) {}
 
     std::size_t StreamDataSize() override { return mText.size(); }
@@ -134,6 +135,24 @@ private:
     std::string mText;
 };
 } // namespace
+
+std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> makeTextStream(
+    const std::uint32_t type,
+    std::string text
+) {
+    return std::make_unique<TextStream>(type, std::move(text));
+}
+
+std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> HistorySource::ProduceStreamData(
+    crashpad::ProcessSnapshot*
+) {
+    try {
+        std::string history = describeVitalsHistory(mPage);
+        return history.empty() ? nullptr : makeTextStream(sHistoryStream, std::move(history));
+    } catch (const std::exception&) {
+        return nullptr;
+    }
+}
 
 void SessionReports::add(const crashpad::UUID& id, const ReportKind kind) {
     const std::scoped_lock lock(mMutex);
@@ -205,7 +224,7 @@ std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> SummarySource::
             LastReport{ .mTitle = std::string(unsummarised), .mSummary = { std::string(unsummarised) } }
         );
     }
-    return std::make_unique<TextStream>(std::move(text));
+    return makeTextStream(sSummaryStream, std::move(text));
 }
 
 std::string SummarySource::describe(
@@ -264,6 +283,7 @@ std::string SummarySource::describe(
         }
     }
 
+    facts.mVitals = describeVitals(mParts.mPage);
     facts.mDump = dump;
 
     std::vector<std::string> lines;

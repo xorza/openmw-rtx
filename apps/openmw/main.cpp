@@ -18,6 +18,7 @@
 #include <components/startup/logging.hpp>
 #include <components/threads/threadsystem.hpp>
 #include <components/version/version.hpp>
+#include <components/vitals/board.hpp>
 
 #include "engine.hpp"
 #include "entry.hpp"
@@ -194,6 +195,7 @@ std::int32_t runApplication(std::int32_t argc, char* argv[]) {
     Platform::init();
 
     osg::setNotifyHandler(new OSGLogHandler());
+    Vitals::Board board(Crash::boardRoom());
     Threads::ThreadSystem threads(Platform::Process::usableCpuCount());
     Disk::FileSystem disk;
     Files::ConfigurationManager cfgMgr(disk);

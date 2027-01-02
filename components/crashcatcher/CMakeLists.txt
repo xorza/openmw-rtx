@@ -24,6 +24,7 @@ openmw_add_library(
         openmw-crash-notes
         openmw-debug
         openmw-platform
+        openmw-vitals
     PRIVATE_DEPENDS
         openmw-common-bytes
         openmw-files
@@ -51,6 +52,7 @@ openmw_add_library(
         crashpage.cpp
         crashsessionend.cpp
         crashsummary.cpp
+        crashvitals.cpp
         ${system_sources}
     HEADERS
         crash.hpp
@@ -69,6 +71,7 @@ openmw_add_library(
         crashsessionend.hpp
         crashsummary.hpp
         crashuncaught.hpp
+        crashvitals.hpp
 )
 
 # What Crashpad defines for its own directory and its headers read: the files that include them see

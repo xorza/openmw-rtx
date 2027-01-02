@@ -16,10 +16,17 @@ Word load(const Word& word) {
     return std::atomic_ref(const_cast<Word&>(word)).load(std::memory_order_acquire);
 }
 
+/// Ends `text` within its room, which another process's memory may not.
+template <std::size_t room>
+void terminate(char (&text)[room]) {
+    text[room - 1] = '\0';
+}
+
 /// The value apart from the rest, as its owner stores it at any time.
 void copyFigure(const FigureRow& shared, FigureRow& into) {
     into.mValue = load(shared.mValue);
     std::ranges::copy(shared.mName, into.mName);
+    terminate(into.mName);
     into.mUnit = shared.mUnit;
     into.mKind = shared.mKind;
     into.mJudged = shared.mJudged;
@@ -49,9 +56,14 @@ void copyBlock(const Block& shared, Block& into) {
     for (std::size_t at = 0; at < into.mFigureCount; ++at) {
         copyFigure(shared.mFigures[at], into.mFigures[at]);
     }
-    std::copy_n(shared.mFlags.begin(), into.mFlagCount, into.mFlags.begin());
+    for (std::size_t at = 0; at < into.mFlagCount; ++at) {
+        into.mFlags[at] = shared.mFlags[at];
+        terminate(into.mFlags[at].mName);
+    }
     for (std::size_t at = 0; at < into.mIncidentCount; ++at) {
         copyRow(shared.mIncidents[at], into.mIncidents[at]);
+        terminate(into.mIncidents[at].mSubject);
+        terminate(into.mIncidents[at].mNote);
     }
     copyHistory(shared.mSeconds, into.mSeconds);
     copyHistory(shared.mMinutes, into.mMinutes);

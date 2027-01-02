@@ -232,7 +232,12 @@ void describeHistory(const Block& block, std::string& into) {
         for (std::size_t at = 0; at < block.mFigureCount; ++at) {
             into += '\t';
             if (const double value = valueAt(*row, at); !std::isnan(value)) {
-                std::format_to(std::back_inserter(into), "{:.6g}", value);
+                // Every digit a value kept, and bytes as a whole number rather than a power of ten.
+                if (std::abs(value) >= 1e6) {
+                    std::format_to(std::back_inserter(into), "{:.0f}", value);
+                } else {
+                    std::format_to(std::back_inserter(into), "{:.7g}", value);
+                }
             }
         }
         into += '\n';

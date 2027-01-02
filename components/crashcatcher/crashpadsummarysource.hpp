@@ -46,6 +46,30 @@ private:
     Taken mSession;
 };
 
+/// `text` as a stream of a dump, of `type`.
+std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> makeTextStream(std::uint32_t type, std::string text);
+
+/// **The board's history, in the dump beside the summary** (`sHistoryStream`): Crashpad asks each source for one
+/// stream.
+class HistorySource final : public crashpad::UserStreamDataSource {
+public:
+    /// `page` outlives this.
+    explicit HistorySource(const SharedPage& page)
+        : mPage(page) {}
+
+    HistorySource(const HistorySource&) = delete;
+    HistorySource& operator=(const HistorySource&) = delete;
+    ~HistorySource() override = default;
+
+    /// Null where the game kept none, or where it cannot be told, as `SummarySource::produce` must not throw either.
+    std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> ProduceStreamData(
+        crashpad::ProcessSnapshot* snapshot
+    ) override;
+
+private:
+    const SharedPage& mPage;
+};
+
 /// **The summary, written where the dump is**: Crashpad calls this with the snapshot a crash's
 /// dump is written from, and the monitor with the one it took of a hang, in this process and not
 /// the game, on every system alike.

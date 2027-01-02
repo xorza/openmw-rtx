@@ -28,3 +28,13 @@ Three kinds of thing stand on it:
 - **The words name what a limit judges, and the memory that moved.** A time or a count moves by a tenth every second,
   and a report that listed those would hide the one that matters.
 - **No library for it.** What it needs beyond a store into an array is to be read by another process, which none has.
+- **`main` makes the board and it is passed down**, as the threads and the files are. Refused: one for the whole process,
+  which hides who writes to it. The cost is an argument more wherever a test makes one of these parts.
+- **The board lies in the memory shared with the crash monitor**, so the monitor reads it when the game is gone, even
+  after a kill that no handler sees. Refused: a Crashpad annotation, held to 20 KiB and lost with a killed game.
+- **Only the monitor formats and writes at a crash**, so a crashed process is asked for nothing. Java's recorder dumps
+  from inside the crashed process, and [crashed again doing it](https://bugs.openjdk.org/browse/JDK-8249878).
+- **The monitor writes text into the dump, not the block**, so no second reader has to know the layout.
+- **The public issue carries all the board's words** *(user)*, the names of files, mods and scripts among them, as they
+  lead to the cause. They stand last, so they are what is cut to fit. They name no folder of the player's: the home
+  reads as `~`.

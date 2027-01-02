@@ -2,11 +2,13 @@
 #include <atomic>
 #include <cassert>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <filesystem>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -220,6 +222,13 @@ Result<Installed, std::string_view> install(const Settings& settings) {
     }
     kept.mInstalled = true;
     return installed;
+}
+
+std::span<std::byte> boardRoom() {
+    if (!Client::isInstalled()) {
+        return {};
+    }
+    return std::as_writable_bytes(std::span(catcher().mPage.getBoard(), 1));
 }
 
 void setLogFile(const std::filesystem::path& log) {

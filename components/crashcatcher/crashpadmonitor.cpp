@@ -10,6 +10,7 @@
 #include <ctime>
 #include <filesystem>
 #include <iostream>
+#include <iterator>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -52,6 +53,7 @@
 #include "crashpage.hpp"
 #include "crashsessionend.hpp"
 #include "crashsummary.hpp"
+#include "crashvitals.hpp"
 
 namespace Crash {
 namespace {
@@ -126,8 +128,14 @@ bool dumpHang(MonitorState& monitor, SummarySource& summary, std::uint32_t stall
         return Monitor::readWhole(monitor.mGame, stamp, [&](const crashpad::ProcessSnapshot& snapshot) {
             crashpad::MinidumpFileWriter minidump;
             minidump.InitializeFromSnapshot(&snapshot);
-            return minidump.AddUserExtensionStream(summary.produceHang(snapshot, stalledFor))
-                && minidump.WriteEverything(report->Writer());
+            if (!minidump.AddUserExtensionStream(summary.produceHang(snapshot, stalledFor))) {
+                return false;
+            }
+            auto history = HistorySource(monitor.mPage).ProduceStreamData(nullptr);
+            if (history != nullptr && !minidump.AddUserExtensionStream(std::move(history))) {
+                return false;
+            }
+            return minidump.WriteEverything(report->Writer());
         });
     }();
     if (!written) {
@@ -528,6 +536,7 @@ std::int32_t runMonitor(std::int32_t argc, char** argv) {
     SummarySource& summary = *owned;
     crashpad::UserStreamDataSources sources;
     sources.push_back(std::move(owned));
+    sources.push_back(std::make_unique<HistorySource>(monitor.mPage));
 
     // The handler on a worker and the questions on this thread, `MonitorRequest` says why.
     std::thread watchdog([&] { watch(monitor, summary); });
@@ -603,7 +612,12 @@ std::int32_t runMonitor(std::int32_t argc, char** argv) {
         monitor.mLog.write(Debug::Error, { "Crash: the game crashed, and no dump of it could be written" });
     }
     const SessionEnd end = describeEnd(monitor, session.mIds.size(), session.mCrashed || unwritten);
-    monitor.mLog.write(end.mLevel, { end.mText });
+    std::vector<std::string> ending{ end.mText };
+    // What a report says already, and the one word there is on a game that was killed.
+    if (!monitor.mPage.getEnd().has_value() && !session.mCrashed && !monitor.mEnded) {
+        std::ranges::move(describeVitals(monitor.mPage), std::back_inserter(ending));
+    }
+    monitor.mLog.write(end.mLevel, ending);
 
     // Before the package, which holds the log: where the game never named one, the monitor's
     // lines go to a file of its own beside the reports, which the package then holds.

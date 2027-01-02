@@ -108,7 +108,7 @@ TEST(VitalsDescribeTest, theHistoryIsATable) {
     first.set(1.5);
     board.sample(start);
     const Figure later = board.addFigure("later", Unit::Bytes, Kind::Total);
-    later.set(2048.0);
+    later.set(2.0 * 94371840.0);
     board.sample(start + seconds(2));
 
     const auto copy = std::make_unique<Block>();
@@ -122,7 +122,7 @@ TEST(VitalsDescribeTest, theHistoryIsATable) {
         "2.0\t0\t\t1.5\t\n"
         "0.0\t0\t"
     )) << table;
-    EXPECT_TRUE(table.ends_with("\t1.5\t1024\n")) << table;
+    EXPECT_TRUE(table.ends_with("\t1.5\t94371840\n")) << table;
 
     for (std::int32_t at = 3; at < 182; ++at) {
         board.sample(start + seconds(at));

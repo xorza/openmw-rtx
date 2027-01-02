@@ -16,9 +16,10 @@ from driver.system import Refusal, output, run
 # What every minidump begins with, and no package does.
 MINIDUMP = b"MDMP"
 
-# The streams the monitor's facts travel in: its summary, `Crash::sSummaryStream`, and Crashpad's own
-# info, which holds the annotations (`minidump_extensions.h`).
+# The streams the monitor's facts travel in: its summary, `Crash::sSummaryStream`, the vitals' history as a table of
+# text, `Crash::sHistoryStream`, and Crashpad's own info, which holds the annotations (`minidump_extensions.h`).
 SUMMARY_STREAM = 0x4F4D5701
+HISTORY_STREAM = 0x4F4D5702
 CRASHPAD_INFO_STREAM = 0x43500001
 
 # The note table's annotation, `Crash::sNotesAnnotation`, laid out as `crashnote.cpp`'s `Table`, whose static
@@ -62,9 +63,9 @@ class Minidump:
         count, directory = self.word(8), self.word(12)
         return {self.word(directory + i * 12): directory + i * 12 + 4 for i in range(count)}
 
-    def summary(self) -> list[str]:
-        """The monitor's summary, a line each, or nothing where the dump carries none."""
-        at = self.streams().get(SUMMARY_STREAM)
+    def lines_of(self, stream: int) -> list[str]:
+        """A stream of text, a line each, or nothing where the dump carries none of it."""
+        at = self.streams().get(stream)
         return [] if at is None else self.located(at).decode("utf-8", "replace").splitlines()
 
     def annotations(self) -> tuple[list[tuple[str, str]], dict[str, bytes]]:
@@ -126,13 +127,14 @@ def describe_notes(table: bytes) -> list[str]:
 
 def describe_dump(data: bytes) -> list[str]:
     """**What the log said of a dump**, out of the dump alone, for a player who sent only that: the monitor's
-    summary, the annotations, and the note table."""
+    summary, the annotations, the note table, and the history of the vitals."""
     dump = Minidump(data)
-    lines = ["summary:"] + [f"  {line}" for line in dump.summary() or ["(none)"]]
+    lines = ["summary:"] + [f"  {line}" for line in dump.lines_of(SUMMARY_STREAM) or ["(none)"]]
     simple, objects = dump.annotations()
     lines += ["annotations:"] + ([f"  {key}: {value}" for key, value in simple] or ["  (none)"])
     table = objects.get(NOTES_ANNOTATION)
     lines += ["notes:"] + [f"  {line}" for line in (describe_notes(table) if table is not None else ["(none)"])]
+    lines += ["vitals:"] + [f"  {line}" for line in dump.lines_of(HISTORY_STREAM) or ["(none)"]]
     return lines
 
 

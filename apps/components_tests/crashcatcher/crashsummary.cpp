@@ -41,6 +41,7 @@ TEST(CrashSummaryTest, aFaultIsSummarisedLineByLine) {
     facts.mNotes.mNotes[1] = noteOf(8812, "describing the texture \"textures/tx_b", false);
     facts.mAnnotations = { { "product", "OpenMW" }, { "renderer", "ray tracing" } };
     facts.mDump = "C:/Users/x/crashes/reports/1.dmp";
+    facts.mVitals = { "In the last minute: memory available 2.1 GiB to 90 MiB" };
 
     std::vector<std::string> lines;
     Crash::summarise(facts, lines, player);
@@ -54,6 +55,7 @@ TEST(CrashSummaryTest, aFaultIsSummarisedLineByLine) {
         "Crash: product: OpenMW",
         "Crash: renderer: ray tracing",
         "Crash: dump C:/Users/x/crashes/reports/1.dmp",
+        "Crash: In the last minute: memory available 2.1 GiB to 90 MiB",
     };
     EXPECT_EQ(lines, expected);
     EXPECT_EQ(Crash::title(facts, player), "Crash: EXCEPTION_ACCESS_VIOLATION reading 0x12204cfe000");
@@ -63,7 +65,7 @@ TEST(CrashSummaryTest, aFaultIsSummarisedLineByLine) {
     std::vector<std::string> shared;
     Crash::summarise(facts, shared, Crash::SummaryReaders{ .mPublic = true, .mHome = {} });
     std::vector<std::string> sharedExpected = expected;
-    sharedExpected.back() = "Crash: dump 1.dmp";
+    sharedExpected.at(sharedExpected.size() - 2) = "Crash: dump 1.dmp";
     EXPECT_EQ(shared, sharedExpected);
     for (const std::string& line : shared) {
         EXPECT_EQ(line.find("Users/x"), std::string::npos) << line;

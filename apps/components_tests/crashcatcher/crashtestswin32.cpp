@@ -46,6 +46,17 @@ void addModesOfThisSystem(std::vector<Mode>& into, std::string_view crashed) {
         { "invalid-parameter", "Crash: the C runtime was given an invalid parameter", {}, {}, true, crashed }
     );
 
+    // **An end from outside, which no handler sees** and which leaves no report: the monitor says under its last line
+    // what the vitals were. With the code an application that throws ends with.
+    into.push_back(
+        { .mName = "killed",
+            .mHeadline = "",
+            .mRaised = {},
+            .mFollows = "In the last minute: crash-tests left 2 GiB to 90 MiB",
+            .mReports = false,
+            .mThrows = true }
+    );
+
     // **A fail-fast ends the process past every filter inside it**, and WER hands it to the
     // module the catcher listed, which asks the monitor for the dump: raised as the code
     // `__fastfail` raises, on the thread that called it.
@@ -68,6 +79,9 @@ std::optional<std::int32_t> runModeOfThisSystem(std::string_view mode) {
     if (mode == "pure-call") {
         Derived derived;
         return 0;
+    }
+    if (mode == "killed") {
+        TerminateProcess(GetCurrentProcess(), 1);
     }
     if (mode == "fast-fail") {
         // `FAST_FAIL_FATAL_APP_EXIT`, as `abort` asks it where the C runtime fails fast.

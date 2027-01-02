@@ -37,31 +37,6 @@ bool continuesName(const char c) {
     return byte >= 0x80 || std::isalnum(byte) != 0 || c == '_' || c == '-' || c == '.';
 }
 
-/// `text` with every spelling of `home` in it written `~`. Nothing for an empty `home`.
-void nameHome(std::string& text, std::string_view home) {
-    while (!home.empty() && (home.back() == '/' || home.back() == '\\')) {
-        home.remove_suffix(1);
-    }
-    if (home.empty()) {
-        return;
-    }
-
-    std::string named;
-    std::size_t at = 0;
-    while (at < text.size()) {
-        const std::size_t end = at + home.size();
-        if (end <= text.size()
-            && std::equal(home.begin(), home.end(), text.begin() + static_cast<std::ptrdiff_t>(at), samePathCharacter)
-            && (end == text.size() || !continuesName(text[end]))) {
-            named += '~';
-            at = end;
-        } else {
-            named += text[at++];
-        }
-    }
-    text = std::move(named);
-}
-
 std::string_view kindOf(ReportKind kind) {
     switch (kind) {
         case ReportKind::Crash:
@@ -110,6 +85,30 @@ std::string titleOf(const CrashFacts& facts, const std::string& kind, const std:
     return title;
 }
 } // namespace
+
+void nameHome(std::string& text, std::string_view home) {
+    while (!home.empty() && (home.back() == '/' || home.back() == '\\')) {
+        home.remove_suffix(1);
+    }
+    if (home.empty()) {
+        return;
+    }
+
+    std::string named;
+    std::size_t at = 0;
+    while (at < text.size()) {
+        const std::size_t end = at + home.size();
+        if (end <= text.size()
+            && std::equal(home.begin(), home.end(), text.begin() + static_cast<std::ptrdiff_t>(at), samePathCharacter)
+            && (end == text.size() || !continuesName(text[end]))) {
+            named += '~';
+            at = end;
+        } else {
+            named += text[at++];
+        }
+    }
+    text = std::move(named);
+}
 
 std::string_view terminateReason(const std::span<char, sNoteCapacity> into) {
     const auto written = [&]<class... Arguments>(std::format_string<Arguments...> format, Arguments&&... arguments) {
@@ -204,6 +203,10 @@ void summarise(const CrashFacts& facts, std::vector<std::string>& lines, const S
         );
     } else {
         lines.push_back(kind + "dump " + facts.mDump);
+    }
+
+    for (const std::string& line : facts.mVitals) {
+        lines.push_back(kind + line);
     }
 
     if (readers.mPublic) {

@@ -74,6 +74,7 @@
 #include <components/startup/logging.hpp>
 #include <components/threads/threadsystem.hpp>
 #include <components/version/version.hpp>
+#include <components/vitals/board.hpp>
 
 namespace RtxTool {
 namespace {
@@ -790,6 +791,7 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
         Log(Debug::Info) << "Kept to the " << kept << " logical CPUs of the performance cores";
     }
     // Once the run has the CPUs it is kept to, which are what its hands are counted by.
+    Vitals::Board board(Crash::boardRoom());
     Threads::ThreadSystem threads(Platform::Process::usableCpuCount());
 
     // **Before any verb makes a device, because the driver reads where its cache is once.**
