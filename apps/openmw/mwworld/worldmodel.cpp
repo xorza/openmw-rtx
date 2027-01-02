@@ -18,6 +18,8 @@
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
 #include <components/esm3/loadregn.hpp>
+#include <components/esm4/loadachr.hpp>
+#include <components/esm4/loadrefr.hpp>
 #include <components/esm4/loadwrld.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/settings/values.hpp>
@@ -411,8 +413,25 @@ Ptr WorldModel::getPtr(const ESM::RefNum refNum) {
     return unchanged;
 }
 
+namespace {
+/// The cell the content puts a reference of this number in, or null.
+const ESM::RefId* findCellOf(const ESM::RefNum refNum, const ESMStore& store) {
+    if (const ESM::RefId* const cell = store.getReferences().cellOf(refNum)) {
+        return cell;
+    }
+    if (const ESM4::Reference* const object = store.get<ESM4::Reference>().searchStatic(refNum)) {
+        return &object->mParent;
+    }
+    if (const ESM4::ActorCharacter* const person = store.get<ESM4::ActorCharacter>().searchStatic(refNum)) {
+        return &person->mParent;
+    }
+    const ESM4::ActorCharacter* const creature = store.get<ESM4::ActorCreature>().searchStatic(refNum);
+    return creature == nullptr ? nullptr : &creature->mParent;
+}
+} // namespace
+
 CellStore* WorldModel::findPlacing(const ESM::RefNum refNum) {
-    const ESM::RefId* const placedIn = mStore.getReferences().cellOf(refNum);
+    const ESM::RefId* const placedIn = findCellOf(refNum, mStore);
     if (placedIn == nullptr) {
         return nullptr;
     }
@@ -430,6 +449,14 @@ void WorldModel::letGo(const std::span<CellStore* const> cells) {
         for (const ESM::PlacedReference& placed : mStore.getReferences().of(cell.getCell()->getId())) {
             mPlacedNumbers.push_back(placed.mNumber);
         }
+        const auto addAll = [&](const auto& placedThere) {
+            for (const auto* const placed : placedThere) {
+                mPlacedNumbers.push_back(placed->mId);
+            }
+        };
+        addAll(mStore.get<ESM4::Reference>().getByCell(cell.getCell()->getId()));
+        addAll(mStore.get<ESM4::ActorCharacter>().getByCell(cell.getCell()->getId()));
+        addAll(mStore.get<ESM4::ActorCreature>().getByCell(cell.getCell()->getId()));
         std::ranges::sort(mPlacedNumbers, std::less<>{});
     };
     for (CellStore* const cell : cells) {
@@ -649,9 +676,8 @@ std::vector<MWWorld::CellStore::SavedChange> MWWorld::WorldModel::readCellState(
         cellStore->readFog(reader);
     }
 
-    // Half the cells of a long game's save were only walked through. An ESM4 cell is built for all that, as its
-    // references are known by number only once it is.
-    if (!reader.hasMoreSubs() && !cellStore->getCell()->isEsm4()) {
+    // Half the cells of a long game's save were only walked through.
+    if (!reader.hasMoreSubs()) {
         return {};
     }
 

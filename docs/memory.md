@@ -86,7 +86,12 @@ machine (`.notes/research/2027-01-02-cells-let-go.md`).
   addition is held to. Lua can put an object it made into a far cell, whose script upstream then ran there.
 - **Rest and recharge reach a cell as it comes back** (`IdleTime`). A save brings up to date first what still has
   something to heal or to charge, and lets it go again.
-- **An ESM4 cell stays loaded once it is**, as upstream's save has no form for its references.
+- **What a save has no form for is kept as it was** (`CellStore::Kept::mWhole`): the changed objects of an ESM4 type,
+  whatever cell they stand in, taken out of the cell and put back in their places. So only what play changed stays.
+  Refused: a cell with such objects kept whole, which grew by every ESM4 cell met; a form of the fork's own in the save,
+  which has to stay upstream's.
+- **What the content decides of an object is no change of it** (`RefData::disableByContentFile`, `setContentData`), or
+  every ESM4 object the content disables, and every person seen, would be kept.
 
 ## What an entry counts
 

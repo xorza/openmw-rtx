@@ -37,8 +37,6 @@ private:
     std::vector<CellStore*> mTaken;
     std::uint64_t mLastUse = 0;
 
-    static bool hasToStay(const CellStore& cell);
-
     bool isTaken(const CellStore& cell) const;
 
     /// Fills `mTaken` from `cell` on, and answers whether all of them may go.

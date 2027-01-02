@@ -247,6 +247,8 @@ Accessors, stamps and hooks on state upstream already keeps:
   content puts in a cell is asked of `ESM::CellReferences`.
 - A cell's merged list holds the deleted objects too, and who asks for the others leaves them out. It held them or not by
   who asked first, so the unload of a cell, which asks for them, could miss what Lua was moving away.
+- A changed object of an ESM4 type is kept as it was while its cell is let go, as `writeReferenceCollection` leaves it
+  out. What the content disables (`loadImpl`) and what `ESM4Npc` works out of it no longer count as changes.
 - `PtrRegistry` remembers the cell of an object that was let go, so `WorldModel::getPtr` loads and is not const any
   more; neither is `World::write`. An emptied reference no longer takes the number of what was picked up from it.
 - `World::rest` and `World::rechargeItems` go through `WorldModel`, which counts the time for the cells not loaded.

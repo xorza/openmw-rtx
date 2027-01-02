@@ -249,6 +249,10 @@ void RefData::setCustomData(std::unique_ptr<CustomData>&& value) noexcept {
     mCustomData = std::move(value);
 }
 
+void RefData::setContentData(std::unique_ptr<CustomData>&& value) noexcept {
+    mCustomData = std::move(value);
+}
+
 CustomData* RefData::getCustomData() {
     return mCustomData.get();
 }

@@ -4,7 +4,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <memory>
+#include <tuple>
 #include <type_traits>
+#include <utility>
 
 #include <apps/openmw/mwbase/environment.hpp>
 #include <apps/openmw/mwbase/mechanicsmanager.hpp>
@@ -131,6 +134,14 @@ MWWorld::Ptr searchInContainerList(MWWorld::CellRefList<T>& containerList, const
     return MWWorld::Ptr();
 }
 
+/// Whether a reference is other than the content alone would make it.
+bool isPlaysOwn(const MWWorld::LiveCellRefBase& reference) {
+    if (!reference.mRef.hasContentFile()) {
+        return reference.mRef.getCount() != 0;
+    }
+    return reference.mData.hasChanged() || reference.mRef.hasChanged();
+}
+
 template <typename T>
 void writeReferenceCollection(ESM::ESMWriter& writer, const MWWorld::CellRefList<T>& collection) {
     // references
@@ -139,12 +150,7 @@ void writeReferenceCollection(ESM::ESMWriter& writer, const MWWorld::CellRefList
             // TODO: Implement loading/saving of REFR4 and ACHR4 with ESM3 reader/writer.
             continue;
         }
-        if (!liveCellRef.mData.hasChanged() && !liveCellRef.mRef.hasChanged() && liveCellRef.mRef.hasContentFile()) {
-            // Reference that came from a content file and has not been changed -> ignore
-            continue;
-        }
-        if (liveCellRef.mRef.getCount() == 0 && !liveCellRef.mRef.hasContentFile()) {
-            // Deleted reference that did not come from a content file -> ignore
+        if (!isPlaysOwn(liveCellRef)) {
             continue;
         }
         using StateType = typename RecordToState<T>::StateType;
@@ -446,11 +452,11 @@ void loadImpl(const R& ref, const MWWorld::ESMStore& esmStore, auto& list, MWWor
     }
     LiveCellRef<X> liveCellRef(ref, ptr);
     if (!isEnabled(ref, esmStore)) {
-        liveCellRef.mData.disable();
+        liveCellRef.mData.disableByContentFile();
     }
     if constexpr (std::is_same_v<R, ESM4::Reference>) {
         if (ref.mIsImposter) { // TODO: ESM4 regions toggle FNV imposter refs on/off
-            liveCellRef.mData.disable();
+            liveCellRef.mData.disableByContentFile();
         }
     }
     list.push_back(std::move(liveCellRef));
@@ -627,6 +633,11 @@ CellStore::Loaded::Loaded()
 
 CellStore::Loaded::~Loaded() = default;
 
+CellStore::Kept::Kept() = default;
+CellStore::Kept::Kept(Kept&& other) noexcept = default;
+CellStore::Kept& CellStore::Kept::operator=(Kept&& other) noexcept = default;
+CellStore::Kept::~Kept() = default;
+
 CellStore::CellStore(MWWorld::Cell&& cell, const MWWorld::ESMStore& esmStore)
     : mStore(esmStore)
     , mCellVariant(std::move(cell))
@@ -672,6 +683,9 @@ void CellStore::loadAll() {
     // What follows asks for the references as play does, and only what passed meanwhile is a change.
     const bool hadState = mHasState;
     const Kept kept = std::exchange(mKept, {});
+    if (kept.mWhole != nullptr) {
+        putBack(*kept.mWhole);
+    }
     kept.mChanged.readInto(*this, *mWorld);
     mHasState = hadState;
     if (kept.mIsIdleTimeDue) {
@@ -718,6 +732,47 @@ void CellStore::keepReferences(const std::span<const ESM::RefNum> placed) {
     mKept.mIsIdleTimeDue = isIdleTimeDue();
     mKept.mLeftAt = mWorld->getIdleTime();
     mKept.mChanged = KeptReferences(*this);
+}
+
+void CellStore::dropReferences() {
+    auto whole = std::make_unique<CellStoreImp>();
+    bool isAnyWhole = false;
+    MWWorld::tupleForEach(mLoaded->mCellStoreImp->mRefLists, [&]<typename X>(CellRefList<X>& list) {
+        if constexpr (ESM::isESM4Rec(X::sRecordId)) {
+            auto& kept = std::get<CellRefList<X>>(whole->mRefLists).mList;
+            for (auto at = list.mList.begin(); at != list.mList.end();) {
+                const auto reference = at++;
+                if (isPlaysOwn(*reference)) {
+                    mWorld->deregisterLiveCellRef(*reference);
+                    kept.splice(kept.end(), list.mList, reference);
+                    isAnyWhole = true;
+                }
+            }
+        }
+    });
+    if (isAnyWhole) {
+        mKept.mWhole = std::move(whole);
+    }
+    mLoaded = nullptr;
+}
+
+void CellStore::putBack(CellStoreImp& whole) {
+    MWWorld::tupleForEach(whole.mRefLists, [&]<typename X>(CellRefList<X>& kept) {
+        // The one the content made gives its place up, and what it made none of comes last.
+        auto& list = std::get<CellRefList<X>>(mLoaded->mCellStoreImp->mRefLists).mList;
+        while (!kept.mList.empty()) {
+            LiveCellRef<X>& reference = kept.mList.front();
+            const ESM::RefNum number = reference.mRef.getRefNum();
+            const auto made = number.hasContentFile()
+                ? std::ranges::find(list, number, [](const LiveCellRef<X>& one) { return one.mRef.getRefNum(); })
+                : list.end();
+            list.splice(made, kept.mList, kept.mList.begin());
+            if (made != list.end()) {
+                list.erase(made);
+            }
+            mWorld->registerPtr(Ptr(&reference, this));
+        }
+    });
 }
 
 bool CellStore::hasState() const {

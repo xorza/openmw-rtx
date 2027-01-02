@@ -191,7 +191,7 @@ public:
     bool isLoaded() const { return mLoaded != nullptr; }
 
     /// Whether play changed references that are let go.
-    bool hasKeptChanges() const { return mKept.mChanged.getBytes() > 0; }
+    bool hasKeptChanges() const { return mKept.mWhole != nullptr || mKept.mChanged.getBytes() > 0; }
 
     /// Whether they ever were, in this game or in the one it was saved from.
     bool hasBeenLoaded() const { return mHasBeenLoaded || mHasState; }
@@ -449,6 +449,9 @@ private:
     struct Kept {
         KeptReferences mChanged;
 
+        /// The changed ones that a save has no form for, an ESM4 type's, as they were. Null where there is none.
+        std::unique_ptr<CellStoreImp> mWhole;
+
         /// The cells that own what stands here and came from them.
         std::vector<CellStore*> mOrigins;
 
@@ -458,6 +461,11 @@ private:
         /// Where the world's clock stood when they went, and whether its going on changes anything here.
         IdleTime mLeftAt;
         bool mIsIdleTimeDue = false;
+
+        Kept();
+        Kept(Kept&& other) noexcept;
+        Kept& operator=(Kept&& other) noexcept;
+        ~Kept();
     };
 
     WorldModel* mWorld = nullptr; // null for a cell of the content alone
@@ -479,7 +487,10 @@ private:
     /// @param placed the numbers the content puts here, sorted.
     void keepReferences(std::span<const ESM::RefNum> placed);
 
-    void dropReferences() { mLoaded = nullptr; }
+    void dropReferences();
+
+    /// Puts what was kept whole back in the place of what the content made for it.
+    void putBack(CellStoreImp& whole);
 
     /// Whether an hour's rest or a second's recharge would change something here.
     bool isIdleTimeDue() const;

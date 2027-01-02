@@ -15,7 +15,7 @@ std::span<CellStore* const> LoadedCells::takeSpare() {
     }
     mSpare.clear();
     for (CellStore* const cell : mCells) {
-        if (!hasToStay(*cell)) {
+        if (cell->mHolds == 0) {
             mSpare.push_back(cell);
         }
     }
@@ -39,11 +39,6 @@ std::span<CellStore* const> LoadedCells::take(CellStore& cell) {
     return mTaken;
 }
 
-bool LoadedCells::hasToStay(const CellStore& cell) {
-    // A saved game has no form for the references of an ESM4 cell.
-    return cell.mHolds > 0 || cell.getCell()->isEsm4();
-}
-
 bool LoadedCells::isTaken(const CellStore& cell) const {
     return std::ranges::find(mTaken, &cell) != mTaken.end();
 }
@@ -52,7 +47,7 @@ bool LoadedCells::gather(CellStore& cell) {
     mTaken.assign(1, &cell);
     // Bounded by the loaded cells, each of which is taken once.
     for (std::size_t at = 0; at < mTaken.size(); ++at) {
-        if (hasToStay(*mTaken[at])) {
+        if (mTaken[at]->mHolds > 0) {
             return false;
         }
         for (const auto& [object, standsIn] : mTaken[at]->mLoaded->mMovedToAnotherCell) {

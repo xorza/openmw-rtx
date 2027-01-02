@@ -113,6 +113,9 @@ public:
     /// If the object was deleted by gameplay, then use setCount(0) instead.
     void setDeletedByContentFile(bool deleted);
 
+    /// The content has it disabled, so nothing changed.
+    void disableByContentFile() { mEnabled = false; }
+
     /// Returns true if the object was deleted by a content file.
     bool isDeletedByContentFile() const;
 
@@ -146,6 +149,9 @@ public:
     void setCustomData(std::unique_ptr<CustomData>&& value) noexcept;
     ///< Set custom data (potentially replacing old custom data). The ownership of \a data is
     /// transferred to this.
+
+    /// Keeps what was worked out from the content alone, so nothing changed.
+    void setContentData(std::unique_ptr<CustomData>&& value) noexcept;
 
     CustomData* getCustomData();
     ///< May return a 0-pointer. The ownership of the return data object is not transferred.

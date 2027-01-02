@@ -15,6 +15,7 @@
 #include <gtest/gtest.h>
 
 #include <apps/openmw/mwbase/environment.hpp>
+#include <apps/openmw/mwclass/esm4base.hpp>
 #include <apps/openmw/mwclass/misc.hpp>
 #include <apps/openmw/mwclass/static.hpp>
 #include <apps/openmw/mwclass/weapon.hpp>
@@ -46,6 +47,8 @@
 #include <components/esm3/loadweap.hpp>
 #include <components/esm3/objectstate.hpp>
 #include <components/esm4/loadcell.hpp>
+#include <components/esm4/loadrefr.hpp>
+#include <components/esm4/loadstat.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/testing/contentfile.hpp>
 #include <components/testing/util.hpp>
@@ -56,6 +59,7 @@ namespace MWWorld {
 namespace {
 using testing::ElementsAre;
 using testing::IsEmpty;
+using testing::UnorderedElementsAre;
 using testing::UnorderedElementsAreArray;
 using TestingOpenMW::makeContentReference;
 
@@ -64,6 +68,8 @@ const ESM::RefId sRoom = ESM::RefId::stringRefId("room");
 const ESM::RefId sHall = ESM::RefId::stringRefId("hall");
 const ESM::RefId sArmoury = ESM::RefId::stringRefId("armoury");
 const ESM::RefId sCup = ESM::RefId::stringRefId("cup");
+constexpr ESM::FormId sNewerRoom{ .mIndex = 0x100, .mContentFile = 0 };
+constexpr ESM::FormId sPillar{ .mIndex = 0x300, .mContentFile = 0 };
 
 template <class Record>
 Record makeRecord(const std::string_view id) {
@@ -89,6 +95,7 @@ class Game {
 public:
     explicit Game(const std::filesystem::path& content) {
         mContent.read(content);
+        addNewerRoom();
         mContent.finish();
         mEnvironment.setESMStore(mContent.mStore);
         mEnvironment.setWorldModel(mCells);
@@ -99,13 +106,29 @@ public:
 
     WorldModel& world() { return mCells; }
 
-    /// A room of a newer game's, which no save writes the references of.
-    CellStore& addNewerRoom() {
-        ESM4::Cell room{};
-        room.mId = ESM::FormId{ .mIndex = 0x100, .mContentFile = 0 };
-        room.mCellFlags = ESM4::CELL_Interior;
-        mContent.mStore.getWritable<ESM4::Cell>().insertStatic(room);
-        return cell(room.mId);
+    CellStore& newerRoom() { return cell(sNewerRoom); }
+
+    /// One more pillar, which no file placed.
+    Ptr addPillar(const ESM::RefId& id, const float east) {
+        ESM4::Reference added{};
+        added.mBaseObj = sPillar;
+        added.mCount = 1;
+        added.mPos.pos[0] = east;
+        const LiveCellRef<ESM4::Static> reference(added, mContent.mStore.get<ESM4::Static>().find(sPillar));
+        CellStore& in = cell(id);
+        const Ptr ptr(in.insert(&reference), &in);
+        mCells.registerPtr(ptr);
+        return ptr;
+    }
+
+    /// The number of each thing that stands in a cell, in the order the cell lists them.
+    std::vector<std::uint32_t> numbersIn(const ESM::RefId& id) {
+        std::vector<std::uint32_t> numbers;
+        cell(id).forEach([&](const Ptr& ptr) {
+            numbers.push_back(ptr.getCellRef().getRefNum().mIndex);
+            return true;
+        });
+        return numbers;
     }
 
     /// Lets every one of `ids` go, as play does once enough other cells were asked for since.
@@ -190,6 +213,40 @@ private:
     MWLua::Testing::QuietLua mLua;
     Testing::TestContent mContent;
     WorldModel mCells{ mContent.mStore };
+
+    /// A newer game's room of pillars 0x201 to 0x204, the last disabled as its parent is, which stands nowhere.
+    void addNewerRoom() {
+        ESM4::Cell room{};
+        room.mId = sNewerRoom;
+        room.mCellFlags = ESM4::CELL_Interior;
+        mContent.mStore.getWritable<ESM4::Cell>().insertStatic(room);
+        ESM4::Cell elsewhere{};
+        elsewhere.mId = ESM::FormId{ .mIndex = 0x101, .mContentFile = 0 };
+        elsewhere.mCellFlags = ESM4::CELL_Interior;
+        mContent.mStore.getWritable<ESM4::Cell>().insertStatic(elsewhere);
+
+        ESM4::Static pillar{};
+        pillar.mId = sPillar;
+        mContent.mStore.getWritable<ESM4::Static>().insertStatic(pillar);
+        auto& references = mContent.mStore.getWritable<ESM4::Reference>();
+        ESM4::Reference parent{};
+        parent.mId = ESM::FormId{ .mIndex = 0x200, .mContentFile = 0 };
+        parent.mParent = elsewhere.mId;
+        parent.mBaseObj = sPillar;
+        parent.mFlags = ESM4::Rec_Disabled;
+        references.insertStatic(parent);
+        for (const std::uint32_t index : { 0x201u, 0x202u, 0x203u, 0x204u }) {
+            ESM4::Reference reference{};
+            reference.mId = ESM::FormId{ .mIndex = index, .mContentFile = 0 };
+            reference.mParent = room.mId;
+            reference.mBaseObj = sPillar;
+            reference.mCount = 1;
+            if (index == 0x204) {
+                reference.mEsp.parent = parent.mId;
+            }
+            references.insertStatic(reference);
+        }
+    }
 };
 
 /// The records of a save, byte for byte. The cells are written in no order.
@@ -249,6 +306,7 @@ protected:
         MWClass::Static::registerSelf();
         MWClass::Miscellaneous::registerSelf();
         MWClass::Weapon::registerSelf();
+        MWClass::ESM4Static::registerSelf();
 
         TestingOpenMW::ContentFile file(mContent);
         file.add(makeRecord<ESM::Class>("class"));
@@ -641,21 +699,76 @@ TEST_F(SavedCellsTest, aNumberIsTheThingsAndNotTheEmptyOnes) {
     }
 }
 
-/// A cell no save writes stays, whatever was carried into it, and with it the cell that came from.
-TEST_F(SavedCellsTest, whatNoSaveWritesIsNotLetGo) {
+/// **A cell of a newer game's goes too, and what play changed in it comes back as it was**, which no save has a form
+/// for: the same objects, in the content's order, with what was made there last. What the content disables is no
+/// change.
+TEST_F(SavedCellsTest, aNewerGamesCellComesBackAsItWas) {
     Game game(mContent);
-    CellStore& newer = game.addNewerRoom();
-    game.cell(sHome).moveTo(game.placed(sHome, 1), &newer);
+    CellStore& newer = game.newerRoom();
+    const ESM::RefId room = sNewerRoom;
+    const LiveCellRefBase* const moved = game.placed(room, 0x202).getBase();
+    const LiveCellRefBase* const gone = game.placed(room, 0x203).getBase();
+    putAt(game.placed(room, 0x202), 7);
+    game.placed(room, 0x203).getRefData().disable();
+    const Ptr made = game.addPillar(room, 9);
+    const ESM::RefNum madeNumber = made.getCellRef().getRefNum();
+    const std::vector<std::uint32_t> order = game.numbersIn(room);
+    EXPECT_THAT(order, UnorderedElementsAre(0x201, 0x202, 0x203, 0x204, madeNumber.mIndex));
+
+    for (std::size_t time = 0; time < 2; ++time) {
+        game.letGo({ room });
+        EXPECT_TRUE(newer.hasKeptChanges());
+        EXPECT_EQ(game.world().getPtr(numberOf(0x202)).getBase(), moved) << "found by its number, which loads";
+        EXPECT_TRUE(newer.isLoaded());
+        EXPECT_EQ(game.placed(room, 0x202).getRefData().getPosition().pos[0], 7);
+        EXPECT_EQ(game.placed(room, 0x203).getBase(), gone);
+        EXPECT_FALSE(game.placed(room, 0x203).getRefData().isEnabled());
+        EXPECT_FALSE(game.placed(room, 0x204).getRefData().isEnabled()) << "its parent is disabled";
+        EXPECT_FALSE(game.placed(room, 0x204).getRefData().hasChanged());
+        EXPECT_EQ(game.world().getPtr(madeNumber).getBase(), made.getBase());
+        EXPECT_EQ(game.numbersIn(room), order);
+    }
+}
+
+/// A newer game's cell with nothing changed leaves nothing, and its objects are found by number all the same.
+TEST_F(SavedCellsTest, aNewerGamesCellUntouchedLeavesNothing) {
+    Game game(mContent);
+    CellStore& newer = game.newerRoom();
     newer.load();
-    for (std::size_t at = 0; at < sSpareRooms; ++at) {
-        game.cell(spareRoom(at)).load();
-    }
-    for (std::size_t frame = 0; frame < 20; ++frame) {
-        game.world().letSpareCellGo();
-    }
-    EXPECT_TRUE(newer.isLoaded());
-    EXPECT_TRUE(game.cell(sHome).isLoaded());
+    game.letGo({ sNewerRoom });
+    EXPECT_FALSE(newer.hasKeptChanges());
+    EXPECT_EQ(game.world().getPtr(numberOf(0x201)).getCell(), &newer);
+}
+
+/// What no save has a form for is the object, whatever cell it stands in.
+TEST_F(SavedCellsTest, aNewerGamesObjectStaysInAnOldCell) {
+    Game game(mContent);
+    const Ptr made = game.addPillar(sHall, 9);
+    const ESM::RefNum number = made.getCellRef().getRefNum();
+    game.letGo({ sHall });
+    EXPECT_EQ(game.world().getPtr(number), made);
+    EXPECT_EQ(game.numbersIn(sHall), std::vector<std::uint32_t>{ number.mIndex });
+}
+
+/// An object moved between an old cell and a newer game's stands where it was put, whichever of them owns it, and the
+/// save of cells let go is the save of cells loaded.
+TEST_F(SavedCellsTest, whatMovedToAndFromANewerGamesCellStaysThere) {
+    Game game(mContent);
+    CellStore& newer = game.newerRoom();
+    const ESM::RefId room = sNewerRoom;
+    game.cell(sHome).moveTo(game.placed(sHome, 1), &newer);
+    newer.moveTo(game.placed(room, 0x202), &game.cell(sHall));
+    putAt(game.world().getPtr(numberOf(0x202)), 7);
+    game.save(mSave);
+    game.letGo({ sHome, sHall, room });
+    game.save(mAgain);
+    EXPECT_THAT(recordsOf(mAgain), UnorderedElementsAreArray(recordsOf(mSave)));
+
     EXPECT_EQ(game.world().getPtr(numberOf(1)).getCell(), &newer);
+    const Ptr pillar = game.world().getPtr(numberOf(0x202));
+    EXPECT_EQ(pillar.getCell(), &game.cell(sHall));
+    EXPECT_EQ(pillar.getRefData().getPosition().pos[0], 7);
+    EXPECT_THAT(game.numbersIn(room), UnorderedElementsAre(0x201, 0x203, 0x204, 1));
 }
 
 /// A name leads to what stands, and no cell is loaded that does not hold one.

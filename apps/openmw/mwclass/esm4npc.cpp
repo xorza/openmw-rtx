@@ -132,7 +132,7 @@ ESM4NpcCustomData& ESM4Npc::getCustomData(const MWWorld::ConstPtr& ptr) {
     }
 
     ESM4NpcCustomData& res = *data;
-    refData.setCustomData(std::move(data));
+    refData.setContentData(std::move(data));
     return res;
 }
 
