@@ -405,7 +405,9 @@ it may reach the disk, and no one else. It is the one place to measure or order 
   else take the player's with them at the next save.
 - **The land store holds each content file with land open and lends it** (`Store<ESM::Land>::fileOf`). Opened by name
   for each cell, one file was opened thousands of times in a start. Refused: a share of the file in each land record,
-  whose content file's index already names it.
+  whose content file's index already names it. The files open at once then grow with the content, as the archives' do,
+  so a process starts by [raising its limit to the system's](https://0pointer.net/blog/file-descriptor-limits.html)
+  (`Platform::init`): most systems start a program with 1024.
 - **A question about a name alone stays the standard's**, as the current folder's or whether two paths are one file.
 - **Reads are not put in one line.** That helps a hard disk, where switching between readers
   [costs seeks](https://www.cs.rochester.edu/~kshen/papers/eurosys2007.pdf), and would slow an SSD, which serves many at

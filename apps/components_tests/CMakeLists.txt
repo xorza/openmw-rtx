@@ -309,6 +309,7 @@ elseif(LINUX)
             platform/folderlinux.cpp
             platform/gpulinux.cpp
             platform/kernelfilelinux.cpp
+            platform/platformposix.cpp
             platform/processholdlinux.cpp
             platform/processlinux.cpp
             platform/wholefilelinux.cpp
