@@ -582,9 +582,18 @@ void OMW::Engine::prepareEngine() {
     if (!keybinderUserExists) {
         const auto input2 = (mCfgMgr.getUserConfigPath() / "input_v2.xml");
         if (mDisk.exists(input2)) {
+            // Thrown, as the defaults would be saved in the old bindings' place.
             std::string bindings;
-            keybinderUserExists = mDisk.readWhole(input2, bindings, Platform::sUnbounded).isOk()
-                && mDisk.writeWhole(keybinderUser, bindings, Platform::Durability::Synced).isOk();
+            Result<void, Platform::IoError> copied = mDisk.readWhole(input2, bindings, Platform::sUnbounded);
+            if (copied.isOk()) {
+                copied = mDisk.writeWhole(keybinderUser, bindings, Platform::Durability::Whole);
+            }
+            if (!copied.isOk()) {
+                throw std::filesystem::filesystem_error(
+                    "the key bindings could not be copied", input2, keybinderUser, copied.error().mCode
+                );
+            }
+            keybinderUserExists = true;
             Log(Debug::Info) << "Loading keybindings file: " << keybinderUser;
         }
     } else {
