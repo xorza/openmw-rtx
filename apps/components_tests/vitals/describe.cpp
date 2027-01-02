@@ -91,6 +91,24 @@ TEST(VitalsDescribeTest, theLastMinuteIsToldInTwoLines) {
     );
 }
 
+TEST(VitalsDescribeTest, aFlagThatNamesNothingIsToldWithoutAName) {
+    Board board{ std::span<std::byte>() };
+    board.raise(sBroken, {});
+    const auto flagged = [&] {
+        board.sample(std::chrono::steady_clock::now());
+        const auto copy = std::make_unique<Block>();
+        board.copy(*copy);
+        std::vector<std::string> lines;
+        describe(*copy, lines);
+        return lines.empty() ? std::string() : lines.back();
+    };
+    EXPECT_EQ(flagged(), "Flagged: broken 0 s before the end");
+    board.raise(sBroken, {});
+    EXPECT_EQ(flagged(), "Flagged: broken, 2 times 0 s before the end");
+    board.raise(sBroken, { .mSubject = "", .mNote = "3 pages" });
+    EXPECT_EQ(flagged(), "Flagged: broken, 3 times, last (3 pages) 0 s before the end");
+}
+
 TEST(VitalsDescribeTest, anEmptyBlockSaysNothing) {
     const auto block = std::make_unique<Block>();
     std::vector<std::string> lines{ "left" };

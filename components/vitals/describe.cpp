@@ -133,15 +133,19 @@ std::vector<const IncidentRow*> latestOfEachFlag(const Block& block, const Count
     return latest;
 }
 
-/// `memory-low, 3 times, last "memory available" (310 MiB)`.
+/// `memory-low, 3 times, last "memory available" (310 MiB)`, and `hitch, 3 times` where the last says nothing more.
 std::string describeFlag(const Block& block, const IncidentRow& row) {
     const FlagRow& flag = block.mFlags[row.mFlag];
     std::string text = flag.mName;
+    const bool named = row.mSubject[0] != '\0';
+    const bool noted = row.mNote[0] != '\0';
     if (flag.mTimes > 1) {
-        text += std::format(", {} times, last", flag.mTimes);
+        text += std::format(", {} times{}", flag.mTimes, named || noted ? ", last" : "");
     }
-    text += std::format(" \"{}\"", row.mSubject);
-    if (row.mNote[0] != '\0') {
+    if (named) {
+        text += std::format(" \"{}\"", row.mSubject);
+    }
+    if (noted) {
         text += std::format(" ({})", row.mNote);
     }
     return text;
