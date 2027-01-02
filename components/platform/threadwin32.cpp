@@ -1,5 +1,7 @@
 #include "thread.hpp"
 
+#include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -46,15 +48,21 @@ std::uint64_t madeAt(const HANDLE thread) {
 }
 
 /// How long a step of the processor's time stamp is, held against the wall's clock for a millisecond, which is right to
-/// a few parts in ten thousand: Windows counts a thread's cycles by the stamp, and does not say its rate.
+/// a few parts in ten thousand: Windows counts a thread's cycles by the stamp, and does not say its rate. The middle of
+/// three, as the system may take the processor between a reading of the one clock and of the other.
 double measureStamp() {
-    const std::chrono::steady_clock::time_point began = std::chrono::steady_clock::now();
-    const std::uint64_t first = __rdtsc();
-    std::chrono::steady_clock::time_point now = began;
-    while (now - began < std::chrono::milliseconds(1)) {
-        now = std::chrono::steady_clock::now();
+    std::array<double, 3> rates{};
+    for (double& rate : rates) {
+        const std::chrono::steady_clock::time_point began = std::chrono::steady_clock::now();
+        const std::uint64_t first = __rdtsc();
+        std::chrono::steady_clock::time_point now = began;
+        while (now - began < std::chrono::milliseconds(1)) {
+            now = std::chrono::steady_clock::now();
+        }
+        rate = std::chrono::duration<double, std::nano>(now - began).count() / static_cast<double>(__rdtsc() - first);
     }
-    return std::chrono::duration<double, std::nano>(now - began).count() / static_cast<double>(__rdtsc() - first);
+    std::ranges::sort(rates);
+    return rates[1];
 }
 
 /// How long `thread` ran, **by its cycles, as its times move in ticks of 15.6 ms**, longer than a frame and than many a
