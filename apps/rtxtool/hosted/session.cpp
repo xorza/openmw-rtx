@@ -283,6 +283,7 @@ void Session::beginStop() {
 
     mCamera.begin(stop, *mClock);
     mNote.begin(stop.mPlace, mClock->getFirstDay());
+    mReading.reset();
     mMeasurer.begin(stop, stands);
     if (mWatch.has_value()) {
         mWatch->begin(stop, stands);
@@ -487,6 +488,16 @@ bool Session::holdsGameClock() const {
     return stop != nullptr && stop->mSchedule.getTrack() != nullptr && !mMeasurer.getMeasuredIndex().has_value();
 }
 
+void Session::afterUpdate() {
+    if (standingStop() == nullptr) {
+        return;
+    }
+    if (!mReading.has_value()) {
+        mReading.emplace();
+    }
+    mReading->read();
+}
+
 void Session::frame(const MWRender::FrameContext& context, const MWRender::FrameReport& report) {
     mUpscaler = describeUpscaler(context.mBackend.getProfile());
     const Stop* standing = standingStop();
@@ -494,6 +505,7 @@ void Session::frame(const MWRender::FrameContext& context, const MWRender::Frame
         return;
     }
     const Stop& stop = *standing;
+    assert(mReading.has_value() && "a frame drawn that no update came before");
 
     // The frame just drawn, which is the one on the screen: the camera the player turned during the frame's own
     // update, the eye the route flew, the sky the turn crossed and the air the renderer stepped; taken before
@@ -502,11 +514,11 @@ void Session::frame(const MWRender::FrameContext& context, const MWRender::Frame
     // shows the note and the Home key reads it: work here lands in the next frame's time, so a measured run
     // takes the note once, at each stop's end.
     if (mRequest.mPlayed) {
-        mNote.take(report.mAir);
+        mNote.take(*mReading, report.mAir);
         mHome.answer(mNote.getLeft(), report, context.mBackend.getExtents());
         mMemoryKey.answer(context);
     } else if (watchesWindow()) {
-        mNote.take(report.mAir);
+        mNote.take(*mReading, report.mAir);
         mHome.answer(mNote.getLeft(), report, context.mBackend.getExtents());
     }
 
@@ -518,7 +530,7 @@ void Session::frame(const MWRender::FrameContext& context, const MWRender::Frame
     }
 
     // The watch after the measurer, which closes the span the frame before worked in: a hitch is read there.
-    const Measurer::Verdict verdict = mMeasurer.frame(stop, context, report, mCamera.hasArrived());
+    const Measurer::Verdict verdict = mMeasurer.frame(stop, context, report, *mReading, mCamera.hasArrived());
     if (mWatch.has_value()) {
         mWatch->frame(mWorldWatch.frameOf(context, report, mMeasurer.getMeasuredSpan()), mWorldWatch);
     }
@@ -541,12 +553,12 @@ void Session::endStop(const Stop& stop, const MWRender::FrameContext& context, c
     const Route* const route = stop.mSchedule.getRoute();
 
     if (!mRequest.mPlayed) {
-        mNote.take(report.mAir);
+        mNote.take(*mReading, report.mAir);
     }
 
-    mRecord.add(
-        mMeasurer.finish(stop, context, report, route != nullptr ? mCamera.getTravelled(*route) : 1.0f, mWriter)
-    );
+    mRecord.add(mMeasurer.finish(
+        stop, context, report, *mReading, route != nullptr ? mCamera.getTravelled(*route) : 1.0f, mWriter
+    ));
 
     // What the process holds and what the stop spent, at every stop's end: a run cut short still says it, where
     // the report is printed at the run's end.

@@ -469,6 +469,10 @@ void RtxRenderer::updateTraversal() noexcept {
     // The eye is not in the graph: `MWRender::Camera` sets the master camera from an update callback,
     // and without this every frame is traced from the origin looking down.
     updateEye(getCamera(), *mUpdateVisitor);
+
+    if (isWorldShown()) {
+        mRun.afterUpdate();
+    }
 }
 
 void RtxRenderer::drawGui() {

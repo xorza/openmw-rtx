@@ -27,6 +27,7 @@
 
 #include "cameradriver.hpp"
 #include "gameclock.hpp"
+#include "gamereading.hpp"
 #include "measurer.hpp"
 #include "memorykey.hpp"
 #include "stager.hpp"
@@ -102,6 +103,9 @@ public:
     std::optional<std::filesystem::path> getSavesFolder() const override;
 
     std::optional<std::filesystem::path> getStoresFolder(const std::filesystem::path& cache) const override;
+
+    /// Reads what the frame about to be drawn records of the game (`GameReading`).
+    void afterUpdate() override;
 
     /// Measures the frame, and asks the game to quit once the last stop is done.
     void frame(const MWRender::FrameContext& context, const MWRender::FrameReport& report) override;
@@ -206,8 +210,11 @@ private:
     CameraDriver mCamera;
     StandingNote mNote;
 
-    /// What reads the game for the watch. After the note it takes a finding's place by.
-    WorldWatch mWorldWatch{ mNote };
+    /// What the stop's last frame read of the game, empty until its first.
+    std::optional<GameReading> mReading;
+
+    /// What reads the game for the watch. After the note and the reading it takes a finding's place by.
+    WorldWatch mWorldWatch{ mNote, mReading };
 
     /// The upscaler the last frame passed through, as the title names it (`describeUpscaler`):
     /// read every frame, since a stop may trace at a mode of its own.

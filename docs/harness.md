@@ -19,6 +19,9 @@ keys (`window/`), each a library that knows no engine. What drives the game (`ho
 - **A stop's own time begins on the frame after its world stands whole**, its clock held from the move.
 - **The harness's clock has one writer** (`RtxTool::GameClock`), which the stops, a film's track and the keys go through:
   a game's hour, day and timescale written apart let the date and the moons part from the time.
+- **What a run records of the game is read before the scripts start** (`RtxTool::GameReading`). They run on a thread of
+  their own while the frame is drawn, and may move the camera, turn the hour or pause the world at once: a read during
+  the draw would record what was not drawn.
 - **A clock key is read off SDL, as the weather's are**, so a watched window loads the content a measured run does.
   Refused: scripts in a data folder of the harness's own.
 - **The date follows the time, both ways** *(user)*, where the game's own moves on alone: a stop that ran past midnight

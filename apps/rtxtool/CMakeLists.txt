@@ -16,6 +16,7 @@ target_sources(
         hosted/cameradriver.cpp
         hosted/checks.cpp
         hosted/gameclock.cpp
+        hosted/gamereading.cpp
         hosted/hosted.cpp
         hosted/hostedgame.cpp
         hosted/measurer.cpp
@@ -41,6 +42,7 @@ target_sources(
                 hosted/cameradriver.hpp
                 hosted/checks.hpp
                 hosted/gameclock.hpp
+                hosted/gamereading.hpp
                 hosted/hosted.hpp
                 hosted/hostedgame.hpp
                 hosted/measurer.hpp

@@ -9,6 +9,8 @@
 #include <components/esm/refid.hpp>
 #include <components/rtx/world/frameworld.hpp>
 
+#include "gamereading.hpp"
+
 namespace RtxTool {
 /// Where the run stands and under what sky, as a stop a person could paste: noted every frame, kept whole with
 /// its picture where Home goes down (`HomeKey`), written into the window's title, and handed back as where the
@@ -26,7 +28,7 @@ public:
     /// The game's camera and not the traced one, whose origin is a float inverted out of a float matrix: a few
     /// thousandths of a unit off where the camera stood, where the camera's own is the double a `view` puts back
     /// exactly. Both look along `Camera::getOrient`.
-    void take(const Rtx::AirClock& air);
+    void take(const GameReading& game, const Rtx::AirClock& air);
 
     /// The upscaler the frames pass through (`describeUpscaler`), then the weather and the hour
     /// the run stands under, `dlss - Thunderstorm, 14:32`, and which weather is crossing in where

@@ -53,11 +53,9 @@ void closeMenus();
 /// Ends `hold` from the next frame on, but the clock, which the session runs where the stop is not frozen.
 void releaseHold(const Hold& hold);
 
-/// Whether anything but that hold pauses the world: what `describePause` names.
-bool pausedBeyondHold();
-
 /// What holds the world paused, as a report names it: the pause tags a script set — the
-/// interface's `ui` among them, which a menu sets — and the game's own reasons beside them. Never the hold.
-std::string describePause();
+/// interface's `ui` among them, which a menu sets — and the game's own reasons beside them. Written over `why`, empty
+/// where nothing but the hold does.
+void describePause(std::string& why);
 } // namespace Staging
 } // namespace RtxTool

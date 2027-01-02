@@ -21,11 +21,13 @@
 #include <components/rtx/renderer/framereport.hpp>
 #include <components/sky/weather.hpp>
 
+#include "gamereading.hpp"
 #include "standingnote.hpp"
 
 namespace RtxTool {
-WorldWatch::WorldWatch(StandingNote& note)
-    : mNote(note) {
+WorldWatch::WorldWatch(StandingNote& note, const std::optional<GameReading>& reading)
+    : mNote(note)
+    , mReading(reading) {
     // The active grid's cells, which the game keeps active at once, with room for a frame that holds an old grid
     // beside a new one.
     constexpr std::size_t sActiveMost = 2 * (2 * Constants::CellGridRadius + 1) * (2 * Constants::CellGridRadius + 1);
@@ -63,16 +65,18 @@ WatchFrame WorldWatch::frameOf(
 }
 
 FindingPlace WorldWatch::read(const std::string_view leg, const std::uint32_t frame, const Rtx::AirClock& air) {
-    mNote.take(air);
-    const MWBase::World& world = *MWBase::Environment::get().getWorld();
     FindingPlace place{ .mLeg = std::string(leg), .mFrame = frame };
+    if (!mReading.has_value()) {
+        return place;
+    }
+    mNote.take(*mReading, air);
     if (const Place* stood = mNote.getLeft()) {
         place.mStood = *stood;
     }
     FindingSky sky;
-    sky.mLeft = Sky::weatherOfScriptId(world.getCurrentWeatherScriptId()).value_or(Sky::Weather::Clear);
-    sky.mArriving = Sky::weatherOfScriptId(world.getNextWeatherScriptId()).value_or(sky.mLeft);
-    sky.mCrossed = 1.0f - world.getWeatherTransition();
+    sky.mLeft = mReading->mWeather.value_or(Sky::Weather::Clear);
+    sky.mArriving = mReading->mArriving.value_or(sky.mLeft);
+    sky.mCrossed = mReading->mCrossed;
     place.mSky = sky;
     return place;
 }

@@ -17,13 +17,15 @@ struct FrameReport;
 
 namespace RtxTool {
 class StandingNote;
+struct GameReading;
 
 /// **What a tour's watch is told of the game, read here and nowhere in the watch**: the frame's facts off the
 /// renderer's report and the world (`WatchFrame`), and where a finding stands (`FindingPlaces`).
 class WorldWatch final : public FindingPlaces {
 public:
     /// @param note the run's note, taken where a finding takes a place.
-    explicit WorldWatch(StandingNote& note);
+    /// @param reading what the frame read of the game, empty before a stop's first.
+    WorldWatch(StandingNote& note, const std::optional<GameReading>& reading);
 
     /// The frame `report` describes as the watch reads it, `measured` the span its arrival closed where it was
     /// measured. Valid until the next ask: the active cells are kept here.
@@ -38,6 +40,7 @@ public:
 
 private:
     StandingNote& mNote;
+    const std::optional<GameReading>& mReading;
 
     /// The game's active cells on the frame asked last, refilled into room for two grids.
     std::vector<const void*> mActive;

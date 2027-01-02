@@ -52,43 +52,6 @@ namespace {
 /// The pause tag `Staging::stage` holds a stop's world under while it arrives (`Staging::releaseHold`).
 constexpr std::string_view sHold = "rtxtool: the stop's world arriving";
 
-/// One thing that pauses the world: a script's tag by its name, or one of the game's own reasons as a report
-/// names it.
-struct PauseReason {
-    enum class Kind : std::uint8_t {
-        Tag,
-        Game,
-    };
-
-    Kind mKind;
-    std::string_view mName;
-};
-
-/// Hands each thing that pauses the world beside the hold to `visit`, a tag as its name and the game's own
-/// reasons as what a report calls them, and stops where `visit` says it has seen enough. As
-/// `MWWorld::DateTimeManager::updateIsPaused` decides it, but the game's state, which a run never stands in.
-/// Nothing made, as the measurer asks on every frame of a wait.
-template <class Visit>
-void visitPauseReasons(Visit visit) {
-    for (const std::string& tag : MWBase::Environment::get().getWorld()->getTimeManager()->getPausedTags()) {
-        if (tag != sHold && !visit(PauseReason{ .mKind = PauseReason::Kind::Tag, .mName = tag })) {
-            return;
-        }
-    }
-
-    const MWBase::WindowManager& windows = *MWBase::Environment::get().getWindowManager();
-    if (windows.isConsoleMode() && !visit(PauseReason{ .mKind = PauseReason::Kind::Game, .mName = "the console" })) {
-        return;
-    }
-    if (windows.isInteractiveMessageBoxActive()
-        && !visit(PauseReason{ .mKind = PauseReason::Kind::Game, .mName = "a message box waiting for an answer" })) {
-        return;
-    }
-    if (windows.isPostProcessorHudVisible()) {
-        visit(PauseReason{ .mKind = PauseReason::Kind::Game, .mName = "the post-processing window" });
-    }
-}
-
 /// What every attribute and skill of a flown body is set to. Past the hundred the game
 /// levels toward, so nothing a stat gates is out of reach.
 constexpr float sBoostedStat = 255.0f;
@@ -369,26 +332,31 @@ void Staging::releaseHold(const Hold& hold) {
     }
 }
 
-bool Staging::pausedBeyondHold() {
-    bool paused = false;
-    visitPauseReasons([&](const PauseReason&) {
-        paused = true;
-        return false;
-    });
-    return paused;
-}
-
-std::string Staging::describePause() {
-    std::string why;
-    visitPauseReasons([&](const PauseReason& reason) {
+void Staging::describePause(std::string& why) {
+    why.clear();
+    const auto add = [&](const std::string_view before, const std::string_view name, const std::string_view after) {
         if (!why.empty()) {
             why += ", ";
         }
-        why += reason.mKind == PauseReason::Kind::Tag ? std::format("the pause tag \"{}\"", reason.mName)
-                                                      : std::string(reason.mName);
-        return true;
-    });
-    return why.empty() ? std::string("no reason the game names") : why;
-}
+        why.append(before).append(name).append(after);
+    };
 
+    // As `MWWorld::DateTimeManager::updateIsPaused` decides it, but the game's state, which a run never stands in.
+    for (const std::string& tag : MWBase::Environment::get().getWorld()->getTimeManager()->getPausedTags()) {
+        if (tag != sHold) {
+            add("the pause tag \"", tag, "\"");
+        }
+    }
+
+    const MWBase::WindowManager& windows = *MWBase::Environment::get().getWindowManager();
+    if (windows.isConsoleMode()) {
+        add({}, "the console", {});
+    }
+    if (windows.isInteractiveMessageBoxActive()) {
+        add({}, "a message box waiting for an answer", {});
+    }
+    if (windows.isPostProcessorHudVisible()) {
+        add({}, "the post-processing window", {});
+    }
+}
 } // namespace RtxTool

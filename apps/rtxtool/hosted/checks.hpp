@@ -12,6 +12,8 @@
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/sky/weather.hpp>
 
+#include "gamereading.hpp"
+
 namespace RtxTool {
 class RunRecord;
 
@@ -27,6 +29,9 @@ struct StopFacts {
 
     /// What the stop asked its camera to be, which only `CameraStands` reads.
     const Stand& mStand;
+
+    /// What the stop's last frame read of the game, which `CameraStands` and `SkyNamed` read.
+    const GameReading& mGame;
 
     /// The weather the stop named, which only `SkyNamed` reads.
     std::optional<Sky::Weather> mWeather;

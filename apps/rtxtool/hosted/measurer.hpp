@@ -21,6 +21,8 @@
 #include <components/rtx/renderer/framespend.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 
+#include "gamereading.hpp"
+
 namespace Disk {
 class FileSystem;
 }
@@ -100,16 +102,18 @@ public:
         const Stop& stop,
         const MWRender::FrameContext& context,
         const MWRender::FrameReport& report,
+        const GameReading& game,
         bool arrived
     );
 
     /// Closes `stop` on the frame `report` is of, its last measured one: waits out the frames
     /// still on the queue, writes what the stop asked through `writer`, and gives back the place
-    /// it came to, `travelled` of its route flown.
+    /// it came to, `travelled` of its route flown. `game` is what the frame read.
     BenchPlace finish(
         const Stop& stop,
         const MWRender::FrameContext& context,
         const MWRender::FrameReport& report,
+        const GameReading& game,
         float travelled,
         StopWriter& writer
     );

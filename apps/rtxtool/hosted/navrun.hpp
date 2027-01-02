@@ -93,6 +93,8 @@ public:
 
     std::optional<Rtx::AirClock> getHeldAir() const override { return std::nullopt; }
 
+    void afterUpdate() override {}
+
     void frame(const MWRender::FrameContext& context, const MWRender::FrameReport& report) override {}
 
     std::string_view describeTitle() override { return {}; }
